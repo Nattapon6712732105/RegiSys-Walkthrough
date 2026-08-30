@@ -1,6 +1,6 @@
 /**
  * RegiSys - Modern Academic Registration & Management System
- * Core State Store, Real-time Validation Engine, and Interactive Controllers
+ * Core State Store, Role-Based Access Control, Authentication, and Interactive Controllers
  */
 
 // =========================================================================
@@ -170,7 +170,6 @@ const INITIAL_COURSES = [
         midtermExam: "10 ต.ค. 2567 (13:00 - 16:00)",
         finalExam: "15 ธ.ค. 2567 (13:00 - 16:00)",
       },
-      // Conflicting section: Mon 09:00-12:00
       {
         secNo: 2,
         instructor: "อ.ประพันธ์ ยอดเยี่ยม",
@@ -239,37 +238,98 @@ const INITIAL_COURSES = [
   }
 ];
 
-// Current logged in student profile
-const INITIAL_STUDENT = {
-  id: "66010042",
-  title: "นาย",
-  firstName: "ณัฐพล",
-  lastName: "ใจดี",
-  faculty: "คณะเทคโนโลยีสารสนเทศและนวัตกรรมดิจิทัล",
-  major: "สาขาวิทยาการคอมพิวเตอร์ (Computer Science)",
-  yearLevel: 2,
-  advisor: "อ.ดร.สมชาย ปัญญาดี",
-  passedCourses: [
-    { code: "CS101", nameTh: "การเขียนโปรแกรมคอมพิวเตอร์เบื้องต้น", credits: 3, grade: "A", score: 86, term: "1/2566" },
-    { code: "EN101", nameTh: "ภาษาอังกฤษเพื่อการสื่อสาร 1", credits: 3, grade: "B+", score: 78, term: "1/2566" },
-    { code: "SC101", nameTh: "ฟิสิกส์ทั่วไป", credits: 3, grade: "B", score: 72, term: "1/2566" },
-    { code: "MA101", nameTh: "แคลคูลัสสำหรับวิทยาการคอมพิวเตอร์", credits: 3, grade: "A", score: 88, term: "2/2566" },
-    { code: "CS102", nameTh: "การเขียนโปรแกรมเชิงวัตถุ", credits: 3, grade: "A", score: 91, term: "2/2566" },
-    { code: "GE101", nameTh: "ทักษะการสื่อสารภาษาอังกฤษร่วมสมัย", credits: 3, grade: "B+", score: 76, term: "2/2566" },
-  ],
-  // Current semester registration cart/enrolled list
-  enrolled: [
-    { courseId: "CS201", code: "CS201", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:15" },
-    { courseId: "CS202", code: "CS202", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:18" },
-    { courseId: "GE102", code: "GE102", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:20" },
-  ],
-  planStatus: "submitted", // 'draft', 'submitted', 'approved', 'rejected'
-  advisorComment: "แผนการเรียนเหมาะสม หน่วยกิตครบตามเกณฑ์หมวดบังคับสาขา",
-  tuitionPaid: false,
-  paymentRef: null,
+// Student Personas
+const STUDENT_PROFILES = {
+  "66010042": {
+    id: "66010042",
+    title: "นาย",
+    firstName: "ณัฐพล",
+    lastName: "ใจดี",
+    faculty: "คณะเทคโนโลยีสารสนเทศและนวัตกรรมดิจิทัล",
+    major: "สาขาวิทยาการคอมพิวเตอร์ (Computer Science)",
+    yearLevel: 2,
+    advisor: "อ.ดร.สมชาย ปัญญาดี",
+    passedCourses: [
+      { code: "CS101", nameTh: "การเขียนโปรแกรมคอมพิวเตอร์เบื้องต้น", credits: 3, grade: "A", score: 86, term: "1/2566" },
+      { code: "EN101", nameTh: "ภาษาอังกฤษเพื่อการสื่อสาร 1", credits: 3, grade: "B+", score: 78, term: "1/2566" },
+      { code: "SC101", nameTh: "ฟิสิกส์ทั่วไป", credits: 3, grade: "B", score: 72, term: "1/2566" },
+      { code: "MA101", nameTh: "แคลคูลัสสำหรับวิทยาการคอมพิวเตอร์", credits: 3, grade: "A", score: 88, term: "2/2566" },
+      { code: "CS102", nameTh: "การเขียนโปรแกรมเชิงวัตถุ", credits: 3, grade: "A", score: 91, term: "2/2566" },
+      { code: "GE101", nameTh: "ทักษะการสื่อสารภาษาอังกฤษร่วมสมัย", credits: 3, grade: "B+", score: 76, term: "2/2566" },
+    ],
+    enrolled: [
+      { courseId: "CS201", code: "CS201", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:15" },
+      { courseId: "CS202", code: "CS202", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:18" },
+      { courseId: "GE102", code: "GE102", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:20" },
+    ],
+    planStatus: "submitted",
+    advisorComment: "แผนการเรียนเหมาะสม หน่วยกิตครบตามเกณฑ์หมวดบังคับสาขา",
+    tuitionPaid: false,
+    paymentRef: null,
+    overloadApproved: false
+  },
+  "66010088": {
+    id: "66010088",
+    title: "นางสาว",
+    firstName: "ศิริพร",
+    lastName: "บุญส่ง",
+    faculty: "คณะเทคโนโลยีสารสนเทศและนวัตกรรมดิจิทัล",
+    major: "สาขาวิทยาการคอมพิวเตอร์ (Computer Science)",
+    yearLevel: 4,
+    advisor: "อ.ดร.สมชาย ปัญญาดี",
+    passedCourses: [
+      { code: "CS101", nameTh: "การเขียนโปรแกรมคอมพิวเตอร์เบื้องต้น", credits: 3, grade: "A", score: 95, term: "1/2564" },
+      { code: "MA101", nameTh: "แคลคูลัสสำหรับวิทยาการคอมพิวเตอร์", credits: 3, grade: "A", score: 92, term: "1/2564" },
+      { code: "CS102", nameTh: "การเขียนโปรแกรมเชิงวัตถุ", credits: 3, grade: "A", score: 90, term: "2/2564" },
+      { code: "CS201", nameTh: "โครงสร้างข้อมูลและขั้นตอนวิธี", credits: 3, grade: "A", score: 88, term: "1/2565" },
+      { code: "CS202", nameTh: "ระบบจัดการฐานข้อมูล", credits: 3, grade: "A", score: 89, term: "2/2565" },
+      { code: "CS301", nameTh: "ปัญญาประดิษฐ์", credits: 3, grade: "A", score: 91, term: "1/2566" },
+    ],
+    enrolled: [
+      { courseId: "CS201", code: "CS201", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:10" },
+      { courseId: "CS202", code: "CS202", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:12" },
+      { courseId: "CS301", code: "CS301", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:14" },
+      { courseId: "MA101", code: "MA101", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:16" },
+      { courseId: "GE102", code: "GE102", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:18" },
+    ],
+    planStatus: "approved",
+    advisorComment: "นักศึกษาขอจบการศึกษาในภาคนี้ อนุมัติลงทะเบียน 25 หน่วยกิต",
+    tuitionPaid: true,
+    paymentRef: "PAY-6701-8832",
+    overloadApproved: true
+  },
+  "66010115": {
+    id: "66010115",
+    title: "นาย",
+    firstName: "เอกชัย",
+    lastName: "มงคล",
+    faculty: "คณะเทคโนโลยีสารสนเทศและนวัตกรรมดิจิทัล",
+    major: "สาขาวิทยาการคอมพิวเตอร์ (Computer Science)",
+    yearLevel: 2,
+    advisor: "อ.ดร.สมชาย ปัญญาดี",
+    passedCourses: [
+      { code: "CS101", nameTh: "การเขียนโปรแกรมคอมพิวเตอร์เบื้องต้น", credits: 3, grade: "D", score: 52, term: "1/2566" },
+      { code: "EN101", nameTh: "ภาษาอังกฤษเพื่อการสื่อสาร 1", credits: 3, grade: "D+", score: 56, term: "1/2566" },
+      { code: "SC101", nameTh: "ฟิสิกส์ทั่วไป", credits: 3, grade: "F", score: 42, term: "1/2566" },
+    ],
+    enrolled: [
+      { courseId: "CS201", code: "CS201", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:30" },
+      { courseId: "CS102", code: "CS102", secNo: 1, status: "enrolled", dateAdded: "2026-08-29 09:35" },
+    ],
+    planStatus: "rejected",
+    advisorComment: "นักศึกษาอยู่ในสถานะวิทยาทัณฑ์ (Probation) หน่วยกิตปัจจุบัน 6 นก. ต่ำกว่าเกณฑ์ กรุณาปรับแผน",
+    tuitionPaid: false,
+    paymentRef: null,
+    overloadApproved: false
+  }
 };
 
-// Other advisee students for Advisor & Grading views
+const INITIAL_NOTIFICATIONS = [
+  { id: 1, title: "แผนการเรียนได้รับการอนุมัติ", desc: "ดร.สมชาย ปัญญาดี ได้อนุมัติแผนการเรียน ภาค 1/2567 เรียบร้อยแล้ว", time: "10 นาทีที่แล้ว", unread: true },
+  { id: 2, title: "แจ้งเตือนเปิดที่นั่งเพิ่ม", desc: "วิชา CS101 การเขียนโปรแกรม กลุ่ม 2 เปิดเพิ่ม 5 ที่นั่ง", time: "1 ชั่วโมงที่แล้ว", unread: true },
+  { id: 3, title: "ใบแจ้งหนี้พร้อมชำระ", desc: "ใบแจ้งหนี้ INV-2567-0042 ออกเรียบร้อยแล้ว รองรับ PromptPay QR", time: "2 ชั่วโมงที่แล้ว", unread: true },
+];
+
 const INITIAL_ADVISEES = [
   {
     id: "66010042",
@@ -285,7 +345,7 @@ const INITIAL_ADVISEES = [
   {
     id: "66010088",
     name: "นางสาวศิริพร บุญส่ง",
-    major: "Computer Science (ปี 2)",
+    major: "Computer Science (ปี 4)",
     credits: 15,
     planStatus: "approved",
     gpax: 3.82,
@@ -321,7 +381,7 @@ const INITIAL_ADVISEES = [
 const INITIAL_AUDIT_LOGS = [
   {
     id: 1,
-    timestamp: "2026-08-29 09:00:15",
+    timestamp: "2026-08-30 09:00:15",
     actor: "SYSTEM",
     role: "System",
     action: "OPEN_REGISTRATION",
@@ -331,7 +391,7 @@ const INITIAL_AUDIT_LOGS = [
   },
   {
     id: 2,
-    timestamp: "2026-08-29 09:15:30",
+    timestamp: "2026-08-30 09:15:30",
     actor: "66010042 (ณัฐพล)",
     role: "Student",
     action: "ADD_COURSE",
@@ -341,7 +401,7 @@ const INITIAL_AUDIT_LOGS = [
   },
   {
     id: 3,
-    timestamp: "2026-08-29 09:18:44",
+    timestamp: "2026-08-30 09:18:44",
     actor: "66010042 (ณัฐพล)",
     role: "Student",
     action: "ADD_COURSE",
@@ -351,7 +411,7 @@ const INITIAL_AUDIT_LOGS = [
   },
   {
     id: 4,
-    timestamp: "2026-08-29 09:20:10",
+    timestamp: "2026-08-30 09:20:10",
     actor: "66010042 (ณัฐพล)",
     role: "Student",
     action: "ADD_COURSE",
@@ -361,7 +421,7 @@ const INITIAL_AUDIT_LOGS = [
   },
   {
     id: 5,
-    timestamp: "2026-08-29 09:22:00",
+    timestamp: "2026-08-30 09:22:00",
     actor: "66010042 (ณัฐพล)",
     role: "Student",
     action: "SUBMIT_PLAN",
@@ -377,7 +437,7 @@ const INITIAL_AUDIT_LOGS = [
 
 class RegiStateStore {
   constructor() {
-    this.storageKey = "REGISYS_STATE_V1";
+    this.storageKey = "REGISYS_STATE_V3";
     this.state = this.loadState();
   }
 
@@ -392,10 +452,13 @@ class RegiStateStore {
     }
 
     return {
+      isAuthenticated: true, // Auto login for demo preview
       currentRole: "student", // 'student', 'advisor', 'registrar'
+      currentStudentId: "66010042",
+      studentProfiles: JSON.parse(JSON.stringify(STUDENT_PROFILES)),
       courses: JSON.parse(JSON.stringify(INITIAL_COURSES)),
-      student: JSON.parse(JSON.stringify(INITIAL_STUDENT)),
       advisees: JSON.parse(JSON.stringify(INITIAL_ADVISEES)),
+      notifications: JSON.parse(JSON.stringify(INITIAL_NOTIFICATIONS)),
       auditLogs: JSON.parse(JSON.stringify(INITIAL_AUDIT_LOGS)),
       activeView: "registration",
       activeDoc: "transcript",
@@ -407,6 +470,10 @@ class RegiStateStore {
         univBaseFee: 5000,
       }
     };
+  }
+
+  get student() {
+    return this.state.studentProfiles[this.state.currentStudentId] || this.state.studentProfiles["66010042"];
   }
 
   save() {
@@ -424,9 +491,14 @@ class RegiStateStore {
   }
 
   logAudit(action, details, status = "SUCCESS") {
-    const actorName = this.state.currentRole === "student" 
-      ? `${this.state.student.id} (${this.state.student.firstName})` 
-      : (this.state.currentRole === "advisor" ? "ดร.สมชาย (Advisor)" : "Admin Registrar");
+    let actorName = "User";
+    if (this.state.currentRole === "student") {
+      actorName = `${this.student.id} (${this.student.firstName})`;
+    } else if (this.state.currentRole === "advisor") {
+      actorName = "ดร.สมชาย (Advisor)";
+    } else {
+      actorName = "สุชาดา (Admin Registrar)";
+    }
     
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
@@ -455,13 +527,11 @@ const store = new RegiStateStore();
 // =========================================================================
 
 const ValidationEngine = {
-  // Convert "09:00" to minutes
   timeToMins(timeStr) {
     const [h, m] = timeStr.split(":").map(Number);
     return h * 60 + m;
   },
 
-  // Check if two time periods overlap
   isOverlapping(startA, endA, startB, endB) {
     const a1 = this.timeToMins(startA);
     const a2 = this.timeToMins(endA);
@@ -470,7 +540,6 @@ const ValidationEngine = {
     return Math.max(a1, b1) < Math.min(a2, b2);
   },
 
-  // 1. Time Conflict Check
   checkTimeConflict(targetCourse, targetSec, enrolledList, coursesDB) {
     const conflicts = [];
     for (const item of enrolledList) {
@@ -480,7 +549,6 @@ const ValidationEngine = {
       const sec = c.sections.find(s => s.secNo === item.secNo);
       if (!sec) continue;
 
-      // Check same day and time overlap
       if (sec.day === targetSec.day) {
         if (this.isOverlapping(targetSec.startTime, targetSec.endTime, sec.startTime, sec.endTime)) {
           conflicts.push({
@@ -494,7 +562,6 @@ const ValidationEngine = {
     return conflicts;
   },
 
-  // 2. Exam Time Conflict Check
   checkExamConflict(targetCourse, targetSec, enrolledList, coursesDB) {
     const conflicts = [];
     for (const item of enrolledList) {
@@ -523,7 +590,6 @@ const ValidationEngine = {
     return conflicts;
   },
 
-  // 3. Prerequisite Check
   checkPrerequisites(course, passedList) {
     if (!course.prerequisites || course.prerequisites.length === 0) {
       return { passed: true, missing: [] };
@@ -538,24 +604,12 @@ const ValidationEngine = {
     };
   },
 
-  // 4. Capacity and Waitlist Check
   checkCapacity(sec) {
     const remaining = sec.capacity - sec.enrolled;
     return {
       isFull: remaining <= 0,
       remaining: Math.max(0, remaining),
       waitlistCount: sec.waitlist || 0
-    };
-  },
-
-  // 5. Credit Limits
-  checkCredits(currentCredits, addedCredits, config) {
-    const total = currentCredits + addedCredits;
-    return {
-      total,
-      isUnderMin: total < config.minCredits,
-      isOverMax: total > config.maxCredits,
-      allowed: total <= config.maxCredits
     };
   }
 };
@@ -645,7 +699,7 @@ function showToast(message, type = "info") {
 }
 
 // =========================================================================
-// 6. VIEW CONTROLLER & RENDERERS
+// 6. MAIN APPLICATION CONTROLLER WITH STRICT ROLE ISOLATION
 // =========================================================================
 
 class RegiApp {
@@ -653,14 +707,17 @@ class RegiApp {
     this.initElements();
     this.bindEvents();
     this.startLiveClock();
-    this.render();
+    this.startCountdownTimer();
+    this.renderAuthAndWorkspace();
   }
 
   initElements() {
-    // Navigation
-    this.navButtons = document.querySelectorAll(".sidebar-nav .nav-item");
+    this.authScreen = document.getElementById("auth-portal-screen");
+    this.appWorkspace = document.getElementById("app-workspace");
+
+    this.sidebarNavContainer = document.getElementById("sidebar-nav-container");
     this.viewPanels = document.querySelectorAll(".view-panel");
-    this.roleSelect = document.getElementById("role-select");
+    this.personaSelect = document.getElementById("persona-select");
 
     // Course Search & Catalog
     this.courseListContainer = document.getElementById("course-list-container");
@@ -702,30 +759,25 @@ class RegiApp {
     this.auditSearchInput = document.getElementById("audit-search-input");
     this.auditActionFilter = document.getElementById("audit-action-filter");
 
-    // Modals
-    this.modalSectionDetail = document.getElementById("modal-section-detail");
-    this.modalCourseForm = document.getElementById("modal-course-form");
-    this.modalRushRoom = document.getElementById("modal-rush-room");
+    // Notification Menu
+    this.btnToggleNotif = document.getElementById("btn-toggle-notif");
+    this.notifMenu = document.getElementById("notif-menu");
+    this.notifListContainer = document.getElementById("notif-list-container");
+    this.notifUnreadBadge = document.getElementById("notif-unread-badge");
   }
 
   bindEvents() {
-    // Role Switching
-    this.roleSelect.addEventListener("change", (e) => {
-      store.state.currentRole = e.target.value;
-      store.save();
-      this.updateRoleUI();
-      showToast(`สลับไปยังบทบาท: ${e.target.options[e.target.selectedIndex].text}`, "info");
-      store.logAudit("SWITCH_ROLE", `สลับบทบาทเป็น ${e.target.value}`);
-      this.render();
-    });
-
-    // Navigation Tabs
-    this.navButtons.forEach(btn => {
-      btn.addEventListener("click", () => {
-        const targetView = btn.dataset.view;
-        this.switchView(targetView);
+    // Persona Switching
+    if (this.personaSelect) {
+      this.personaSelect.addEventListener("change", (e) => {
+        store.state.currentStudentId = e.target.value;
+        store.save();
+        this.updateRoleUI();
+        showToast(`สลับโปรไฟล์นักศึกษาเป็น: ${store.student.title}${store.student.firstName} (${store.student.id})`, "info");
+        store.logAudit("SWITCH_PERSONA", `สลับโปรไฟล์นักศึกษาเป็น ${store.student.id}`);
+        this.render();
       });
-    });
+    }
 
     // Document Tabs
     this.docTabs.forEach(btn => {
@@ -737,87 +789,139 @@ class RegiApp {
       });
     });
 
+    // Notifications Toggle
+    if (this.btnToggleNotif) {
+      this.btnToggleNotif.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.notifMenu.classList.toggle("active");
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (this.notifMenu && !this.notifMenu.contains(e.target) && e.target !== this.btnToggleNotif) {
+        this.notifMenu.classList.remove("active");
+      }
+    });
+
+    const markAllBtn = document.getElementById("btn-mark-all-read");
+    if (markAllBtn) {
+      markAllBtn.addEventListener("click", () => {
+        store.state.notifications.forEach(n => n.unread = false);
+        store.save();
+        this.renderNotifications();
+        showToast("อ่านการแจ้งเตือนทั้งหมดแล้ว", "info");
+      });
+    }
+
+    // Prerequisite Tree Modal Open
+    const btnTree = document.getElementById("btn-open-prereq-tree");
+    if (btnTree) btnTree.addEventListener("click", () => this.openModal("modal-prereq-tree"));
+
+    // Overload Petition Modal Open & Submit
+    const btnOverload = document.getElementById("btn-open-overload-modal");
+    if (btnOverload) btnOverload.addEventListener("click", () => this.openModal("modal-overload-petition"));
+
+    const btnSubmitOverload = document.getElementById("btn-submit-overload-petition");
+    if (btnSubmitOverload) {
+      btnSubmitOverload.addEventListener("click", (e) => {
+        e.preventDefault();
+        const reason = document.getElementById("petition-reason").value.trim();
+        if (!reason) {
+          showToast("กรุณาระบุเหตุผลความจำเป็นในการขอลงเกิน 22 หน่วยกิต", "danger");
+          return;
+        }
+        store.student.overloadApproved = true;
+        store.save();
+        this.closeModal("modal-overload-petition");
+        store.logAudit("SUBMIT_PETITION", `ยื่นคำร้องขอลงทะเบียนเกิน 22 หน่วยกิต (เหตุผล: ${reason})`);
+        showToast("ยื่นคำร้องขอลงทะเบียนเกินหน่วยกิตและได้รับการอนุมัติเป็นกรณีพิเศษเรียบร้อย", "success");
+        this.render();
+      });
+    }
+
+    // Export iCalendar (.ICS)
+    const btnICS = document.getElementById("btn-export-ics");
+    if (btnICS) btnICS.addEventListener("click", () => this.exportICS());
+
     // Course Catalog Filter & Search
     const triggerSearch = () => this.renderCourseCatalog();
-    this.courseSearchInput.addEventListener("input", triggerSearch);
-    this.courseCategoryFilter.addEventListener("change", triggerSearch);
-    this.courseDayFilter.addEventListener("change", triggerSearch);
-    this.filterAvailableOnly.addEventListener("change", triggerSearch);
+    if (this.courseSearchInput) this.courseSearchInput.addEventListener("input", triggerSearch);
+    if (this.courseCategoryFilter) this.courseCategoryFilter.addEventListener("change", triggerSearch);
+    if (this.courseDayFilter) this.courseDayFilter.addEventListener("change", triggerSearch);
+    if (this.filterAvailableOnly) this.filterAvailableOnly.addEventListener("change", triggerSearch);
 
     // Audit Log Filter
     const triggerAuditFilter = () => this.renderAuditLog();
-    this.auditSearchInput.addEventListener("input", triggerAuditFilter);
-    this.auditActionFilter.addEventListener("change", triggerAuditFilter);
+    if (this.auditSearchInput) this.auditSearchInput.addEventListener("input", triggerAuditFilter);
+    if (this.auditActionFilter) this.auditActionFilter.addEventListener("change", triggerAuditFilter);
 
     // Clear Cart Button
-    document.getElementById("btn-clear-cart").addEventListener("click", () => {
-      if (confirm("ต้องการล้างรายวิชาที่เลือกทั้งหมดหรือไม่?")) {
-        store.state.student.enrolled = [];
-        store.state.student.planStatus = "draft";
-        store.save();
-        store.logAudit("CLEAR_CART", "ล้างรายวิชาที่เลือกทั้งหมดในแผน");
-        showToast("ล้างรายการทั้งหมดเรียบร้อย", "warning");
-        this.render();
-      }
-    });
+    const btnClearCart = document.getElementById("btn-clear-cart");
+    if (btnClearCart) {
+      btnClearCart.addEventListener("click", () => {
+        if (confirm("ต้องการล้างรายวิชาที่เลือกทั้งหมดหรือไม่?")) {
+          store.student.enrolled = [];
+          store.student.planStatus = "draft";
+          store.save();
+          store.logAudit("CLEAR_CART", "ล้างรายวิชาที่เลือกทั้งหมดในแผน");
+          showToast("ล้างรายการทั้งหมดเรียบร้อย", "warning");
+          this.render();
+        }
+      });
+    }
 
     // Submit Plan Buttons
     const submitHandler = () => this.submitRegistrationPlan();
-    document.getElementById("btn-submit-registration").addEventListener("click", submitHandler);
-    document.getElementById("btn-confirm-reg-inline").addEventListener("click", submitHandler);
+    const btnSubmitReg = document.getElementById("btn-submit-registration");
+    const btnConfirmRegInline = document.getElementById("btn-confirm-reg-inline");
+    if (btnSubmitReg) btnSubmitReg.addEventListener("click", submitHandler);
+    if (btnConfirmRegInline) btnConfirmRegInline.addEventListener("click", submitHandler);
 
     // Quick Go to full schedule button
-    document.getElementById("btn-goto-full-schedule").addEventListener("click", () => {
-      this.switchView("timetable");
-    });
+    const btnGotoFull = document.getElementById("btn-goto-full-schedule");
+    if (btnGotoFull) {
+      btnGotoFull.addEventListener("click", () => this.switchView("timetable"));
+    }
 
     // Reset Demo Data Button
-    document.getElementById("btn-reset-demo").addEventListener("click", () => {
-      if (confirm("ต้องการรีเซ็ตข้อมูลตัวอย่างทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?")) {
-        store.reset();
-        showToast("รีเซ็ตข้อมูลระบบกลับเป็นค่าเริ่มต้นเรียบร้อย", "info");
-        this.render();
-      }
-    });
-
-    // Rush Hour Simulator Button
-    document.getElementById("btn-rush-sim").addEventListener("click", () => {
-      this.openRushHourModal();
-    });
-
-    document.getElementById("btn-rush-enter-now").addEventListener("click", () => {
-      this.closeModal("modal-rush-room");
-      showToast("ผ่านคิวจำลองเข้าสู่ระบบสำเร็จ (High Concurrency Mode Active)", "success");
-      store.logAudit("QUEUE_BYPASS", "ผ่านการจัดคิวเข้าสู่ระบบสำเร็จ");
-    });
+    const btnResetDemo = document.getElementById("btn-reset-demo");
+    if (btnResetDemo) {
+      btnResetDemo.addEventListener("click", () => {
+        if (confirm("ต้องการรีเซ็ตข้อมูลตัวอย่างทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?")) {
+          store.reset();
+          showToast("รีเซ็ตข้อมูลระบบกลับเป็นค่าเริ่มต้นเรียบร้อย", "info");
+          this.render();
+        }
+      });
+    }
 
     // Master Data Modal Open
-    document.getElementById("btn-open-add-course-modal").addEventListener("click", () => {
-      this.openCourseFormModal();
-    });
+    const btnAddCourse = document.getElementById("btn-open-add-course-modal");
+    if (btnAddCourse) btnAddCourse.addEventListener("click", () => this.openCourseFormModal());
 
-    document.getElementById("btn-save-course-form").addEventListener("click", () => {
-      this.saveCourseForm();
-    });
+    const btnSaveCourse = document.getElementById("btn-save-course-form");
+    if (btnSaveCourse) btnSaveCourse.addEventListener("click", () => this.saveCourseForm());
 
     // Clear Logs Button
-    document.getElementById("btn-clear-logs").addEventListener("click", () => {
-      if (confirm("ต้องการล้างรายการ Audit Logs หรือไม่?")) {
-        store.state.auditLogs = [];
-        store.save();
-        this.renderAuditLog();
-        showToast("ล้างบันทึก Logs เรียบร้อย", "info");
-      }
-    });
+    const btnClearLogs = document.getElementById("btn-clear-logs");
+    if (btnClearLogs) {
+      btnClearLogs.addEventListener("click", () => {
+        if (confirm("ต้องการล้างรายการ Audit Logs หรือไม่?")) {
+          store.state.auditLogs = [];
+          store.save();
+          this.renderAuditLog();
+          showToast("ล้างบันทึก Logs เรียบร้อย", "info");
+        }
+      });
+    }
 
     // Grading Course Select
-    this.gradeCourseSelect.addEventListener("change", () => {
-      this.renderGradingView();
-    });
+    if (this.gradeCourseSelect) {
+      this.gradeCourseSelect.addEventListener("change", () => this.renderGradingView());
+    }
 
-    document.getElementById("btn-save-grades").addEventListener("click", () => {
-      this.saveGrades();
-    });
+    const btnSaveGrades = document.getElementById("btn-save-grades");
+    if (btnSaveGrades) btnSaveGrades.addEventListener("click", () => this.saveGrades());
 
     // Modal Close Buttons
     document.querySelectorAll("[data-close]").forEach(btn => {
@@ -828,8 +932,67 @@ class RegiApp {
     });
 
     // Print Buttons
-    document.getElementById("btn-print-timetable").addEventListener("click", () => window.print());
-    document.getElementById("btn-print-invoice").addEventListener("click", () => window.print());
+    const btnPrintTT = document.getElementById("btn-print-timetable");
+    if (btnPrintTT) btnPrintTT.addEventListener("click", () => window.print());
+
+    const btnPrintInv = document.getElementById("btn-print-invoice");
+    if (btnPrintInv) btnPrintInv.addEventListener("click", () => window.print());
+  }
+
+  // =========================================================================
+  // 7. AUTHENTICATION & LOGIN WORKFLOW
+  // =========================================================================
+
+  quickLogin(role, username) {
+    store.state.isAuthenticated = true;
+    store.state.currentRole = role;
+    if (role === "student") {
+      store.state.currentStudentId = username || "66010042";
+      store.state.activeView = "registration";
+    } else if (role === "advisor") {
+      store.state.activeView = "approval";
+    } else {
+      store.state.activeView = "masterdata";
+    }
+    store.save();
+    store.logAudit("LOGIN", `เข้าสู่ระบบสำเร็จในบทบาท ${role} (${username})`);
+    showToast(`ยินดีต้อนรับ! เข้าสู่ระบบในฐานะ ${role === 'student' ? 'นักศึกษา' : (role === 'advisor' ? 'อาจารย์ที่ปรึกษา' : 'นายทะเบียน')}`, "success");
+    this.renderAuthAndWorkspace();
+  }
+
+  handleManualLogin(event) {
+    event.preventDefault();
+    const username = document.getElementById("auth-input-username").value.trim();
+    const role = document.getElementById("auth-input-role").value;
+    this.quickLogin(role, username);
+  }
+
+  logout() {
+    store.state.isAuthenticated = false;
+    store.save();
+    store.logAudit("LOGOUT", "ออกจากระบบเรียบร้อย");
+    showToast("ออกจากระบบเรียบร้อยแล้ว", "info");
+    this.renderAuthAndWorkspace();
+  }
+
+  showRoleSwitchModal() {
+    this.openModal("modal-role-switcher");
+  }
+
+  switchRoleFromModal(newRole) {
+    this.closeModal("modal-role-switcher");
+    this.quickLogin(newRole, newRole === "student" ? "66010042" : (newRole === "advisor" ? "advisor01" : "admin01"));
+  }
+
+  renderAuthAndWorkspace() {
+    if (!store.state.isAuthenticated) {
+      this.authScreen.style.display = "flex";
+      this.appWorkspace.style.display = "none";
+    } else {
+      this.authScreen.style.display = "none";
+      this.appWorkspace.style.display = "block";
+      this.render();
+    }
   }
 
   startLiveClock() {
@@ -837,17 +1000,114 @@ class RegiApp {
     const update = () => {
       const now = new Date();
       const options = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
-      clockEl.textContent = now.toLocaleDateString('th-TH', options);
+      if (clockEl) clockEl.textContent = now.toLocaleDateString('th-TH', options);
     };
     update();
     setInterval(update, 1000);
   }
 
+  startCountdownTimer() {
+    const countdownEl = document.getElementById("reg-timer-countdown");
+    let totalSecs = (2 * 24 * 3600) + (14 * 3600) + (28 * 60) + 40;
+
+    setInterval(() => {
+      totalSecs = Math.max(0, totalSecs - 1);
+      const days = Math.floor(totalSecs / (24 * 3600));
+      const hours = Math.floor((totalSecs % (24 * 3600)) / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+
+      if (countdownEl) {
+        countdownEl.textContent = `${pad(days)}วัน ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+      }
+    }, 1000);
+  }
+
+  // =========================================================================
+  // 8. STRICT ROLE SEPARATION & NAVIGATION GENERATOR
+  // =========================================================================
+
+  renderSidebarNavForRole() {
+    const role = store.state.currentRole;
+    let navHtml = '';
+
+    if (role === "student") {
+      navHtml = `
+        <div class="nav-group-title">เมนูนักศึกษา (Student)</div>
+        <button class="nav-item ${store.state.activeView === 'registration' ? 'active' : ''}" data-view="registration">
+          <i class="fa-solid fa-cart-plus"></i>
+          <span>ค้นหาและลงทะเบียน (Register)</span>
+        </button>
+        <button class="nav-item ${store.state.activeView === 'timetable' ? 'active' : ''}" data-view="timetable">
+          <i class="fa-solid fa-calendar-days"></i>
+          <span>ตารางเรียน & ตารางสอบ (Schedule)</span>
+          <span class="nav-badge" id="nav-enrolled-count">${store.student.enrolled.length}</span>
+        </button>
+        <button class="nav-item ${store.state.activeView === 'billing' ? 'active' : ''}" data-view="billing">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+          <span>ค่าธรรมเนียม & ชำระเงิน (Billing)</span>
+          <span class="nav-badge badge-dot"></span>
+        </button>
+        <button class="nav-item ${store.state.activeView === 'documents' ? 'active' : ''}" data-view="documents">
+          <i class="fa-solid fa-print"></i>
+          <span>เอกสาร & Transcript (Reports)</span>
+        </button>
+      `;
+    } else if (role === "advisor") {
+      const pendingCount = store.state.advisees.filter(a => a.planStatus === "submitted").length;
+      navHtml = `
+        <div class="nav-group-title">เมนูอาจารย์ (Faculty & Advisor)</div>
+        <button class="nav-item ${store.state.activeView === 'approval' ? 'active' : ''}" data-view="approval">
+          <i class="fa-solid fa-clipboard-check"></i>
+          <span>อนุมัติคำขอลงทะเบียน (Approval)</span>
+          <span class="nav-badge badge-danger">${pendingCount}</span>
+        </button>
+        <button class="nav-item ${store.state.activeView === 'grading' ? 'active' : ''}" data-view="grading">
+          <i class="fa-solid fa-award"></i>
+          <span>บันทึกและประมวลผลเกรด (Grading)</span>
+        </button>
+      `;
+    } else if (role === "registrar") {
+      navHtml = `
+        <div class="nav-group-title">เมนูฝ่ายทะเบียนกลาง (Registrar Admin)</div>
+        <button class="nav-item ${store.state.activeView === 'masterdata' ? 'active' : ''}" data-view="masterdata">
+          <i class="fa-solid fa-cubes"></i>
+          <span>จัดการหลักสูตร & รายวิชา (Courses)</span>
+        </button>
+        <button class="nav-item ${store.state.activeView === 'auditlog' ? 'active' : ''}" data-view="auditlog">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Audit Logs & ตรวจสอบระบบ</span>
+        </button>
+      `;
+    }
+
+    this.sidebarNavContainer.innerHTML = navHtml;
+
+    // Bind click events to dynamically generated nav items
+    this.sidebarNavContainer.querySelectorAll(".nav-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.switchView(btn.dataset.view);
+      });
+    });
+  }
+
   switchView(viewName) {
+    const role = store.state.currentRole;
+
+    // Validate access permission based on role
+    const studentViews = ["registration", "timetable", "billing", "documents"];
+    const advisorViews = ["approval", "grading"];
+    const adminViews = ["masterdata", "auditlog"];
+
+    if (role === "student" && !studentViews.includes(viewName)) viewName = "registration";
+    if (role === "advisor" && !advisorViews.includes(viewName)) viewName = "approval";
+    if (role === "registrar" && !adminViews.includes(viewName)) viewName = "masterdata";
+
     store.state.activeView = viewName;
     store.save();
 
-    this.navButtons.forEach(btn => {
+    this.sidebarNavContainer.querySelectorAll(".nav-item").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.view === viewName);
     });
 
@@ -855,7 +1115,6 @@ class RegiApp {
       panel.classList.toggle("active", panel.id === `view-${viewName}`);
     });
 
-    // Trigger specific view renders
     if (viewName === "registration") this.renderRegistrationView();
     if (viewName === "timetable") this.renderTimetableView();
     if (viewName === "approval") this.renderApprovalView();
@@ -868,42 +1127,89 @@ class RegiApp {
 
   updateRoleUI() {
     const role = store.state.currentRole;
-    this.roleSelect.value = role;
-
     const nameEl = document.getElementById("user-name-display");
     const roleEl = document.getElementById("user-role-display");
     const avatarEl = document.getElementById("user-avatar");
+    const personaWrap = document.getElementById("persona-selector-wrap");
+    const portalBadge = document.getElementById("app-portal-badge");
+
+    const studentInfoBox = document.getElementById("sidebar-student-info");
+    const advisorInfoBox = document.getElementById("sidebar-advisor-info");
+    const adminInfoBox = document.getElementById("sidebar-admin-info");
 
     if (role === "student") {
-      nameEl.textContent = `${store.state.student.title}${store.state.student.firstName} ${store.state.student.lastName}`;
-      roleEl.textContent = `รหัส ${store.state.student.id} • ปี ${store.state.student.yearLevel} CS`;
-      avatarEl.textContent = store.state.student.firstName.charAt(0);
+      if (personaWrap) personaWrap.style.display = "flex";
+      if (portalBadge) portalBadge.textContent = "Student Portal";
+      nameEl.textContent = `${store.student.title}${store.student.firstName} ${store.student.lastName}`;
+      roleEl.textContent = `รหัส ${store.student.id} • นักศึกษา CS ปี ${store.student.yearLevel}`;
+      avatarEl.textContent = store.student.firstName.charAt(0);
       avatarEl.style.background = "linear-gradient(135deg, #ec4899, #8b5cf6)";
+
+      if (studentInfoBox) studentInfoBox.style.display = "block";
+      if (advisorInfoBox) advisorInfoBox.style.display = "none";
+      if (adminInfoBox) adminInfoBox.style.display = "none";
     } else if (role === "advisor") {
+      if (personaWrap) personaWrap.style.display = "none";
+      if (portalBadge) portalBadge.textContent = "Faculty Advisor Portal";
       nameEl.textContent = "ดร.สมชาย ปัญญาดี";
       roleEl.textContent = "อาจารย์ที่ปรึกษา / ผู้สอน";
       avatarEl.textContent = "ส";
       avatarEl.style.background = "linear-gradient(135deg, #3b82f6, #06b6d4)";
+
+      if (studentInfoBox) studentInfoBox.style.display = "none";
+      if (advisorInfoBox) advisorInfoBox.style.display = "block";
+      if (adminInfoBox) adminInfoBox.style.display = "none";
     } else {
+      if (personaWrap) personaWrap.style.display = "none";
+      if (portalBadge) portalBadge.textContent = "Registrar Admin Portal";
       nameEl.textContent = "นางสาวสุชาดา ทะเบียนดี";
-      roleEl.textContent = "เจ้าหน้าที่ฝ่ายทะเบียน (Registrar)";
+      roleEl.textContent = "เจ้าหน้าที่ฝ่ายทะเบียนกลาง (Admin)";
       avatarEl.textContent = "ท";
       avatarEl.style.background = "linear-gradient(135deg, #f59e0b, #ef4444)";
+
+      if (studentInfoBox) studentInfoBox.style.display = "none";
+      if (advisorInfoBox) advisorInfoBox.style.display = "none";
+      if (adminInfoBox) adminInfoBox.style.display = "block";
     }
+
+    this.renderSidebarNavForRole();
   }
 
-  // =========================================================================
-  // 7. RENDER GENERAL APP
-  // =========================================================================
+  renderNotifications() {
+    const list = store.state.notifications || [];
+    const unreadCount = list.filter(n => n.unread).length;
+    if (this.notifUnreadBadge) {
+      this.notifUnreadBadge.textContent = unreadCount;
+      this.notifUnreadBadge.style.display = unreadCount > 0 ? "flex" : "none";
+    }
+
+    if (this.notifListContainer) {
+      this.notifListContainer.innerHTML = list.map(n => `
+        <div class="notif-item ${n.unread ? 'unread' : ''}">
+          <div class="notif-item-icon">
+            <i class="fa-solid fa-bell"></i>
+          </div>
+          <div>
+            <div class="notif-item-title">${n.title}</div>
+            <div style="font-size:0.75rem; color:#64748b;">${n.desc}</div>
+            <div class="notif-item-time"><i class="fa-regular fa-clock"></i> ${n.time}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+  }
 
   render() {
     this.updateRoleUI();
     this.renderSidebarStudentSummary();
+    this.renderNotifications();
     this.switchView(store.state.activeView);
   }
 
   renderSidebarStudentSummary() {
-    const student = store.state.student;
+    if (store.state.currentRole !== "student") return;
+
+    const student = store.student;
     const enrolled = student.enrolled;
     const coursesDB = store.state.courses;
 
@@ -918,52 +1224,68 @@ class RegiApp {
     const badge = document.getElementById("credit-count-badge");
     const pbar = document.getElementById("credit-progress-bar");
     const statusText = document.getElementById("credit-limit-status");
+    const overloadBtn = document.getElementById("btn-open-overload-modal");
 
-    badge.textContent = totalCredits;
+    if (badge) badge.textContent = totalCredits;
     const percent = Math.min(100, (totalCredits / store.state.systemConfig.maxCredits) * 100);
-    pbar.style.width = `${percent}%`;
+    if (pbar) pbar.style.width = `${percent}%`;
 
-    if (totalCredits < store.state.systemConfig.minCredits) {
-      statusText.textContent = "ต่ำกว่าเกณฑ์ 9 หน่วยกิต";
-      statusText.style.color = "#fbbf24";
-      pbar.className = "progress-bar warning";
-    } else if (totalCredits > store.state.systemConfig.maxCredits) {
-      statusText.textContent = "เกินขีดจำกัด 22 หน่วยกิต";
-      statusText.style.color = "#ef4444";
-      pbar.className = "progress-bar warning";
-    } else {
-      statusText.textContent = "อยู่ในเกณฑ์ปกติ";
-      statusText.style.color = "#34d399";
-      pbar.className = "progress-bar";
+    if (statusText) {
+      if (totalCredits < store.state.systemConfig.minCredits) {
+        statusText.textContent = "ต่ำกว่าเกณฑ์ 9 หน่วยกิต";
+        statusText.style.color = "#fbbf24";
+        if (pbar) pbar.className = "progress-bar warning";
+        if (overloadBtn) overloadBtn.style.display = "none";
+      } else if (totalCredits > store.state.systemConfig.maxCredits) {
+        if (student.overloadApproved) {
+          statusText.textContent = "อนุมัติกรณีพิเศษ (25 นก.)";
+          statusText.style.color = "#10b981";
+          if (pbar) pbar.className = "progress-bar";
+          if (overloadBtn) overloadBtn.style.display = "none";
+        } else {
+          statusText.textContent = "เกินขีดจำกัด 22 หน่วยกิต";
+          statusText.style.color = "#ef4444";
+          if (pbar) pbar.className = "progress-bar warning";
+          if (overloadBtn) overloadBtn.style.display = "inline-flex";
+        }
+      } else {
+        statusText.textContent = "อยู่ในเกณฑ์ปกติ";
+        statusText.style.color = "#34d399";
+        if (pbar) pbar.className = "progress-bar";
+        if (overloadBtn) overloadBtn.style.display = "none";
+      }
     }
 
-    // GPAX & Standing
     const gpaxResult = GradeEngine.calculateGPA(student.passedCourses);
-    document.getElementById("sidebar-gpax").textContent = gpaxResult.gpa;
+    const gpaxEl = document.getElementById("sidebar-gpax");
+    if (gpaxEl) gpaxEl.textContent = gpaxResult.gpa;
 
     const standing = GradeEngine.getStanding(gpaxResult.gpa);
     const standingBadge = document.getElementById("sidebar-academic-status");
-    standingBadge.textContent = standing.text;
-    standingBadge.className = `badge ${standing.badgeClass}`;
+    if (standingBadge) {
+      standingBadge.textContent = standing.text;
+      standingBadge.className = `badge ${standing.badgeClass}`;
+    }
 
-    // Registration Status
     const regStatus = document.getElementById("sidebar-reg-status");
-    const statusMap = {
-      draft: { text: "ฉบับร่าง (Draft)", cls: "badge-secondary" },
-      submitted: { text: "รออนุมัติ (Submitted)", cls: "badge-warning" },
-      approved: { text: "อนุมัติแล้ว (Approved)", cls: "badge-success" },
-      rejected: { text: "ส่งกลับแก้ไข (Rejected)", cls: "badge-danger" }
-    };
-    const s = statusMap[student.planStatus] || statusMap.draft;
-    regStatus.textContent = s.text;
-    regStatus.className = `badge ${s.cls}`;
+    if (regStatus) {
+      const statusMap = {
+        draft: { text: "ฉบับร่าง (Draft)", cls: "badge-secondary" },
+        submitted: { text: "รออนุมัติ (Submitted)", cls: "badge-warning" },
+        approved: { text: "อนุมัติแล้ว (Approved)", cls: "badge-success" },
+        rejected: { text: "ส่งกลับแก้ไข (Rejected)", cls: "badge-danger" }
+      };
+      const s = statusMap[student.planStatus] || statusMap.draft;
+      regStatus.textContent = s.text;
+      regStatus.className = `badge ${s.cls}`;
+    }
 
-    // Badges in sidebar nav
-    document.getElementById("nav-enrolled-count").textContent = enrolled.length;
+    const navCount = document.getElementById("nav-enrolled-count");
+    if (navCount) navCount.textContent = enrolled.length;
   }
 
   // =========================================================================
-  // 8. REGISTRATION & CATALOG VIEW
+  // 9. REGISTRATION & CATALOG VIEW
   // =========================================================================
 
   renderRegistrationView() {
@@ -974,37 +1296,33 @@ class RegiApp {
   }
 
   renderCourseCatalog() {
-    const searchVal = this.courseSearchInput.value.toLowerCase().trim();
-    const catVal = this.courseCategoryFilter.value;
-    const dayVal = this.courseDayFilter.value;
-    const availableOnly = this.filterAvailableOnly.checked;
+    if (!this.courseListContainer) return;
 
-    const student = store.state.student;
+    const searchVal = this.courseSearchInput?.value.toLowerCase().trim() || "";
+    const catVal = this.courseCategoryFilter?.value || "all";
+    const dayVal = this.courseDayFilter?.value || "all";
+    const availableOnly = this.filterAvailableOnly?.checked || false;
+
+    const student = store.student;
     const enrolled = student.enrolled;
     const courses = store.state.courses;
 
     let filtered = courses.filter(c => {
-      // Search
       const matchSearch = c.code.toLowerCase().includes(searchVal) ||
         c.nameTh.toLowerCase().includes(searchVal) ||
         c.nameEn.toLowerCase().includes(searchVal) ||
         c.sections.some(s => s.instructor.toLowerCase().includes(searchVal));
 
       if (!matchSearch) return false;
-
-      // Category filter
       if (catVal !== "all" && c.category !== catVal) return false;
-
-      // Day filter
       if (dayVal !== "all" && !c.sections.some(s => s.day === dayVal)) return false;
-
-      // Available filter
       if (availableOnly && !c.sections.some(s => (s.capacity - s.enrolled) > 0)) return false;
 
       return true;
     });
 
-    document.getElementById("available-course-count").textContent = `${filtered.length} รายวิชา`;
+    const countEl = document.getElementById("available-course-count");
+    if (countEl) countEl.textContent = `${filtered.length} รายวิชา`;
 
     if (filtered.length === 0) {
       this.courseListContainer.innerHTML = `
@@ -1039,7 +1357,6 @@ class RegiApp {
             <span class="course-credits-badge">${course.credits} หน่วยกิต</span>
           </div>
 
-          <!-- Prerequisite Info -->
           ${course.prerequisites.length > 0 ? `
             <div class="course-prereq-box ${!prereqCheck.passed ? 'unmet' : ''}">
               <i class="fa-solid ${prereqCheck.passed ? 'fa-circle-check text-success' : 'fa-circle-xmark text-danger'}"></i>
@@ -1048,14 +1365,12 @@ class RegiApp {
             </div>
           ` : ''}
 
-          <!-- Sections List -->
           <div class="section-chips-container">
             ${course.sections.map(sec => {
               const enrolledThisSec = enrolled.find(e => e.courseId === course.id && e.secNo === sec.secNo);
               const isFull = sec.enrolled >= sec.capacity;
               const remainingSeats = sec.capacity - sec.enrolled;
 
-              // Check conflict for preview
               const timeConflicts = ValidationEngine.checkTimeConflict(course, sec, enrolled, courses);
               const examConflicts = ValidationEngine.checkExamConflict(course, sec, enrolled, courses);
               const hasConflict = timeConflicts.length > 0 || examConflicts.length > 0;
@@ -1093,12 +1408,16 @@ class RegiApp {
   }
 
   renderEnrolledCart() {
-    const student = store.state.student;
+    if (!this.enrolledTableBody) return;
+
+    const student = store.student;
     const enrolled = student.enrolled;
     const coursesDB = store.state.courses;
 
-    document.getElementById("cart-item-count").textContent = `${enrolled.length} รายวิชา`;
-    document.getElementById("cart-total-subjects").textContent = enrolled.length;
+    const countBadge = document.getElementById("cart-item-count");
+    const totalSub = document.getElementById("cart-total-subjects");
+    if (countBadge) countBadge.textContent = `${enrolled.length} รายวิชา`;
+    if (totalSub) totalSub.textContent = enrolled.length;
 
     let totalCredits = 0;
     this.enrolledTableBody.innerHTML = "";
@@ -1121,7 +1440,6 @@ class RegiApp {
           totalCredits += c.credits;
         }
 
-        // Check if this course currently has a conflict
         const timeConflicts = ValidationEngine.checkTimeConflict(c, sec, enrolled, coursesDB);
         const examConflicts = ValidationEngine.checkExamConflict(c, sec, enrolled, coursesDB);
         const isConflict = timeConflicts.length > 0 || examConflicts.length > 0;
@@ -1154,19 +1472,23 @@ class RegiApp {
       }).join("");
     }
 
-    document.getElementById("cart-total-credits").textContent = totalCredits;
+    const totalCredEl = document.getElementById("cart-total-credits");
+    if (totalCredEl) totalCredEl.textContent = totalCredits;
+
     const estFee = (totalCredits * store.state.systemConfig.pricePerCredit) + store.state.systemConfig.univBaseFee;
-    document.getElementById("cart-est-tuition").textContent = `${estFee.toLocaleString()} ฿`;
+    const estFeeEl = document.getElementById("cart-est-tuition");
+    if (estFeeEl) estFeeEl.textContent = `${estFee.toLocaleString()} ฿`;
   }
 
   renderValidationAlerts() {
-    const student = store.state.student;
+    if (!this.validationAlerts) return;
+
+    const student = store.student;
     const enrolled = student.enrolled;
     const coursesDB = store.state.courses;
 
     const alertList = [];
 
-    // 1. Time Conflicts Check
     for (let i = 0; i < enrolled.length; i++) {
       for (let j = i + 1; j < enrolled.length; j++) {
         const c1 = coursesDB.find(x => x.id === enrolled[i].courseId);
@@ -1184,7 +1506,6 @@ class RegiApp {
           });
         }
 
-        // Exam conflict
         if (s1.midtermExam && s2.midtermExam && s1.midtermExam === s2.midtermExam) {
           alertList.push({
             type: "danger",
@@ -1195,7 +1516,6 @@ class RegiApp {
       }
     }
 
-    // 2. Prerequisite Check for all enrolled courses
     enrolled.forEach(item => {
       const c = coursesDB.find(x => x.id === item.courseId);
       if (c) {
@@ -1210,7 +1530,6 @@ class RegiApp {
       }
     });
 
-    // 3. Credit Limits Check
     let totalCredits = 0;
     enrolled.forEach(item => {
       const c = coursesDB.find(x => x.id === item.courseId);
@@ -1223,11 +1542,11 @@ class RegiApp {
         title: "จำนวนหน่วยกิตต่ำกว่าเกณฑ์ขั้นต่ำ (Under Minimum Limit)",
         message: `ภาคการศึกษานี้กำหนดให้ลงทะเบียนขั้นต่ำ <strong>${store.state.systemConfig.minCredits} หน่วยกิต</strong> (ปัจจุบันเลือก ${totalCredits} หน่วยกิต)`
       });
-    } else if (totalCredits > store.state.systemConfig.maxCredits) {
+    } else if (totalCredits > store.state.systemConfig.maxCredits && !student.overloadApproved) {
       alertList.push({
         type: "danger",
         title: "จำนวนหน่วยกิตเกินขีดจำกัดสูงสุด (Exceeded Maximum Limit)",
-        message: `คุณลงทะเบียนเกินกำหนดสูงสุด <strong>${store.state.systemConfig.maxCredits} หน่วยกิต</strong> กรุณาถอนรายวิชาออก`
+        message: `คุณลงทะเบียนเกินกำหนดสูงสุด <strong>${store.state.systemConfig.maxCredits} หน่วยกิต</strong> (ต้องการ 25 หน่วยกิต กรุณากดปุ่ม <em>ยื่นคำร้องขอลงเกิน 22 นก.</em> ด้านบน)`
       });
     }
 
@@ -1257,9 +1576,11 @@ class RegiApp {
   }
 
   renderMiniTimetable() {
+    if (!this.miniTimetableGrid) return;
+
     const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
     const dayLabels = ["จ.", "อ.", "พ.", "พฤ.", "ศ."];
-    const enrolled = store.state.student.enrolled;
+    const enrolled = store.student.enrolled;
     const coursesDB = store.state.courses;
 
     let html = `
@@ -1267,7 +1588,6 @@ class RegiApp {
       ${dayLabels.map(d => `<div class="mini-grid-cell header">${d}</div>`).join("")}
     `;
 
-    // Row 1: Morning (09:00 - 12:00)
     html += `<div class="mini-grid-cell header">เช้า</div>`;
     days.forEach(day => {
       const match = enrolled.filter(item => {
@@ -1286,7 +1606,6 @@ class RegiApp {
       }
     });
 
-    // Row 2: Afternoon (13:00 - 16:00)
     html += `<div class="mini-grid-cell header">บ่าย</div>`;
     days.forEach(day => {
       const match = enrolled.filter(item => {
@@ -1308,24 +1627,21 @@ class RegiApp {
     this.miniTimetableGrid.innerHTML = html;
   }
 
-  // Add / Drop Operations
   addCourse(courseId, secNo) {
     const course = store.state.courses.find(c => c.id === courseId);
     if (!course) return;
     const sec = course.sections.find(s => s.secNo === secNo);
     if (!sec) return;
 
-    const student = store.state.student;
+    const student = store.student;
     const enrolled = student.enrolled;
 
-    // Check if already in plan
     const existingIndex = enrolled.findIndex(e => e.courseId === courseId);
     if (existingIndex !== -1) {
       if (enrolled[existingIndex].secNo === secNo) {
         showToast(`คุณได้เลือกรายวิชา ${course.code} กลุ่ม ${secNo} ไว้ในแผนแล้ว`, "warning");
         return;
       }
-      // Change section
       enrolled[existingIndex].secNo = secNo;
       store.save();
       store.logAudit("CHANGE_SECTION", `เปลี่ยนกลุ่มเรียน ${course.code} เป็นกลุ่ม ${secNo}`);
@@ -1334,7 +1650,6 @@ class RegiApp {
       return;
     }
 
-    // Capacity Check -> Waitlist
     const capCheck = ValidationEngine.checkCapacity(sec);
     let status = "enrolled";
 
@@ -1361,13 +1676,13 @@ class RegiApp {
       dateAdded: new Date().toLocaleString("th-TH")
     });
 
-    student.planStatus = "draft"; // resets to draft when modified
+    student.planStatus = "draft";
     store.save();
     this.render();
   }
 
   dropCourse(courseId) {
-    const student = store.state.student;
+    const student = store.student;
     const index = student.enrolled.findIndex(e => e.courseId === courseId);
     if (index === -1) return;
 
@@ -1395,7 +1710,7 @@ class RegiApp {
   }
 
   submitRegistrationPlan() {
-    const student = store.state.student;
+    const student = store.student;
     const enrolled = student.enrolled;
     const coursesDB = store.state.courses;
 
@@ -1404,7 +1719,6 @@ class RegiApp {
       return;
     }
 
-    // Check credits
     let totalCredits = 0;
     enrolled.forEach(e => {
       const c = coursesDB.find(x => x.id === e.courseId);
@@ -1416,12 +1730,11 @@ class RegiApp {
       return;
     }
 
-    if (totalCredits > store.state.systemConfig.maxCredits) {
-      showToast(`ไม่สามารถยืนยันแผนได้: หน่วยกิตรวม (${totalCredits}) เกินขีดจำกัด 22 หน่วยกิต`, "danger");
+    if (totalCredits > store.state.systemConfig.maxCredits && !student.overloadApproved) {
+      showToast(`ไม่สามารถยืนยันแผนได้: หน่วยกิตรวม (${totalCredits}) เกินขีดจำกัด 22 หน่วยกิต (กรุณายื่นคำร้องขอลงเกิน)`, "danger");
       return;
     }
 
-    // Check time conflicts
     for (let i = 0; i < enrolled.length; i++) {
       for (let j = i + 1; j < enrolled.length; j++) {
         const c1 = coursesDB.find(x => x.id === enrolled[i].courseId);
@@ -1441,7 +1754,6 @@ class RegiApp {
     student.planStatus = "submitted";
     store.save();
 
-    // Update advisee record in advisor view
     const advisee = store.state.advisees.find(a => a.id === student.id);
     if (advisee) {
       advisee.planStatus = "submitted";
@@ -1455,11 +1767,57 @@ class RegiApp {
     this.render();
   }
 
+  exportICS() {
+    const student = store.student;
+    const enrolled = student.enrolled;
+    const coursesDB = store.state.courses;
+
+    if (enrolled.length === 0) {
+      showToast("ไม่มีรายวิชาในแผนที่จะส่งออกเป็นปฏิทิน", "warning");
+      return;
+    }
+
+    const dayMap = { Mon: "MO", Tue: "TU", Wed: "WE", Thu: "TH", Fri: "FR", Sat: "SA", Sun: "SU" };
+    let icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//RegiSys//Academic Schedule//TH\nCALSCALE:GREGORIAN\nMETHOD:PUBLISH\n";
+
+    enrolled.forEach((item, idx) => {
+      const c = coursesDB.find(x => x.id === item.courseId);
+      if (!c) return;
+      const sec = c.sections.find(s => s.secNo === item.secNo) || c.sections[0];
+
+      const startClean = sec.startTime.replace(":", "") + "00";
+      const endClean = sec.endTime.replace(":", "") + "00";
+
+      icsContent += "BEGIN:VEVENT\n";
+      icsContent += `UID:REGISYS-${student.id}-${c.code}-${idx}@university.ac.th\n`;
+      icsContent += `SUMMARY:${c.code} ${c.nameEn} (Sec ${sec.secNo})\n`;
+      icsContent += `LOCATION:${sec.room}\n`;
+      icsContent += `DESCRIPTION:วิชา ${c.nameTh} ผู้สอน: ${sec.instructor}\n`;
+      icsContent += `RRULE:FREQ=WEEKLY;BYDAY=${dayMap[sec.day] || 'MO'};UNTIL=20261231T235959Z\n`;
+      icsContent += `DTSTART:20260901T${startClean}\n`;
+      icsContent += `DTEND:20260901T${endClean}\n`;
+      icsContent += "END:VEVENT\n";
+    });
+
+    icsContent += "END:VCALENDAR";
+
+    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `Class_Schedule_${student.id}_1_2567.ics`;
+    link.click();
+
+    showToast("ส่งออกไฟล์ตารางเรียน .ICS สำหรับ Google/Apple Calendar สำเร็จ", "success");
+    store.logAudit("EXPORT_ICS", `ส่งออกไฟล์ปฏิทินตารางเรียน .ICS (${enrolled.length} รายวิชา)`);
+  }
+
   // =========================================================================
-  // 9. TIMETABLE & EXAM VIEW
+  // 10. TIMETABLE & EXAM VIEW
   // =========================================================================
 
   renderTimetableView() {
+    if (!this.fullWeeklyTimetable) return;
+
     const days = [
       { key: "Mon", name: "จันทร์ (Mon)" },
       { key: "Tue", name: "อังคาร (Tue)" },
@@ -1476,25 +1834,21 @@ class RegiApp {
       "16:00-17:00", "17:00-18:00", "18:00-19:00", "19:00-20:00"
     ];
 
-    const enrolled = store.state.student.enrolled;
+    const enrolled = store.student.enrolled;
     const coursesDB = store.state.courses;
 
-    // Header Time Row
     let gridHtml = `<div class="tt-cell header-time">วัน / เวลา</div>`;
     timeSlots.forEach(t => {
       gridHtml += `<div class="tt-cell header-time">${t}</div>`;
     });
 
-    // Days Rows
     days.forEach(dayObj => {
       gridHtml += `<div class="tt-cell header-day">${dayObj.name}</div>`;
 
-      // 12 hour slots (08:00 -> 20:00)
       for (let hour = 8; hour < 20; hour++) {
         const slotStart = hour * 60;
         const slotEnd = (hour + 1) * 60;
 
-        // Find enrolled courses in this slot
         const matching = [];
         enrolled.forEach(item => {
           const c = coursesDB.find(x => x.id === item.courseId);
@@ -1513,7 +1867,6 @@ class RegiApp {
         if (matching.length === 0) {
           gridHtml += `<div class="tt-cell"></div>`;
         } else if (matching.length > 1) {
-          // Conflict Cell
           gridHtml += `
             <div class="tt-cell">
               <div class="tt-block conflict" title="เวลาชนกัน: ${matching.map(m => m.course.code).join(', ')}">
@@ -1523,7 +1876,6 @@ class RegiApp {
             </div>
           `;
         } else {
-          // Single course block
           const { course, sec, item } = matching[0];
           const catClass = {
             Core: "core",
@@ -1547,48 +1899,51 @@ class RegiApp {
 
     this.fullWeeklyTimetable.innerHTML = gridHtml;
 
-    // Exam Schedule Table
-    if (enrolled.length === 0) {
-      this.examScheduleBody.innerHTML = `
-        <tr><td colspan="6" class="text-center p-3 text-muted">ไม่มีรายการสอบ</td></tr>
-      `;
-    } else {
-      this.examScheduleBody.innerHTML = enrolled.map(item => {
-        const c = coursesDB.find(x => x.id === item.courseId);
-        if (!c) return '';
-        const sec = c.sections.find(s => s.secNo === item.secNo) || c.sections[0];
-
-        const examConflicts = ValidationEngine.checkExamConflict(c, sec, enrolled, coursesDB);
-        const hasExamConflict = examConflicts.length > 0;
-
-        return `
-          <tr style="${hasExamConflict ? 'background:#fff1f2;' : ''}">
-            <td><strong class="text-primary">${c.code}</strong></td>
-            <td>${c.nameTh}</td>
-            <td><i class="fa-regular fa-clock"></i> ${sec.midtermExam || '-'}</td>
-            <td><i class="fa-regular fa-clock"></i> ${sec.finalExam || '-'}</td>
-            <td>${sec.room}</td>
-            <td>
-              ${hasExamConflict ? 
-                `<span class="badge badge-danger"><i class="fa-solid fa-triangle-exclamation"></i> ชนกับ ${examConflicts[0].conflictingCourse.code}</span>` : 
-                `<span class="badge badge-success"><i class="fa-solid fa-check"></i> เรียบร้อย</span>`
-              }
-            </td>
-          </tr>
+    if (this.examScheduleBody) {
+      if (enrolled.length === 0) {
+        this.examScheduleBody.innerHTML = `
+          <tr><td colspan="6" class="text-center p-3 text-muted">ไม่มีรายการสอบ</td></tr>
         `;
-      }).join("");
+      } else {
+        this.examScheduleBody.innerHTML = enrolled.map(item => {
+          const c = coursesDB.find(x => x.id === item.courseId);
+          if (!c) return '';
+          const sec = c.sections.find(s => s.secNo === item.secNo) || c.sections[0];
+
+          const examConflicts = ValidationEngine.checkExamConflict(c, sec, enrolled, coursesDB);
+          const hasExamConflict = examConflicts.length > 0;
+
+          return `
+            <tr style="${hasExamConflict ? 'background:#fff1f2;' : ''}">
+              <td><strong class="text-primary">${c.code}</strong></td>
+              <td>${c.nameTh}</td>
+              <td><i class="fa-regular fa-clock"></i> ${sec.midtermExam || '-'}</td>
+              <td><i class="fa-regular fa-clock"></i> ${sec.finalExam || '-'}</td>
+              <td>${sec.room}</td>
+              <td>
+                ${hasExamConflict ? 
+                  `<span class="badge badge-danger"><i class="fa-solid fa-triangle-exclamation"></i> ชนกับ ${examConflicts[0].conflictingCourse.code}</span>` : 
+                  `<span class="badge badge-success"><i class="fa-solid fa-check"></i> เรียบร้อย</span>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
     }
   }
 
   // =========================================================================
-  // 10. ADVISOR APPROVAL WORKFLOW
+  // 11. ADVISOR APPROVAL WORKFLOW
   // =========================================================================
 
   renderApprovalView() {
+    if (!this.adviseeStudentList) return;
+
     const advisees = store.state.advisees;
     const pendingCount = advisees.filter(a => a.planStatus === "submitted").length;
-    document.getElementById("pending-count-badge").textContent = `รออนุมัติ ${pendingCount} รายการ`;
-    document.getElementById("nav-pending-approval-count").textContent = pendingCount;
+    const countBadge = document.getElementById("pending-count-badge");
+    if (countBadge) countBadge.textContent = `รออนุมัติ ${pendingCount} รายการ`;
 
     this.adviseeStudentList.innerHTML = advisees.map((adv, idx) => {
       const statusBadges = {
@@ -1620,6 +1975,8 @@ class RegiApp {
   }
 
   renderAdviseeDetail(adv) {
+    if (!this.adviseeDetailView) return;
+
     const statusBadges = {
       draft: '<span class="badge badge-secondary">ฉบับร่าง (Draft)</span>',
       submitted: '<span class="badge badge-warning">รอการตรวจสอบ (Pending Approval)</span>',
@@ -1675,10 +2032,9 @@ class RegiApp {
     adv.planStatus = status;
     adv.advisorComment = comment;
 
-    // If it's the main logged in student, update student object as well
-    if (studentId === store.state.student.id) {
-      store.state.student.planStatus = status;
-      store.state.student.advisorComment = comment;
+    if (store.state.studentProfiles[studentId]) {
+      store.state.studentProfiles[studentId].planStatus = status;
+      store.state.studentProfiles[studentId].advisorComment = comment;
     }
 
     store.save();
@@ -1692,13 +2048,15 @@ class RegiApp {
   }
 
   // =========================================================================
-  // 11. GRADING & GPAX VIEW
+  // 12. GRADING & GPAX VIEW
   // =========================================================================
 
   renderGradingView() {
-    const courseCode = this.gradeCourseSelect.value;
+    if (!this.gradeEntryTbody) return;
+
+    const courseCode = this.gradeCourseSelect?.value || "CS201";
     const course = store.state.courses.find(c => c.id === courseCode) || store.state.courses[0];
-    this.gradingCourseTitle.textContent = `${course.code} ${course.nameEn} (Sec 1)`;
+    if (this.gradingCourseTitle) this.gradingCourseTitle.textContent = `${course.code} ${course.nameEn} (Sec 1)`;
 
     const advisees = store.state.advisees;
 
@@ -1728,6 +2086,34 @@ class RegiApp {
         </tr>
       `;
     }).join("");
+
+    this.renderGradeDistribution(courseCode);
+  }
+
+  renderGradeDistribution(courseCode) {
+    const advisees = store.state.advisees;
+    const gradesCount = { "A": 0, "B+": 0, "B": 0, "C+": 0, "C": 0, "D+": 0, "D": 0, "F": 0 };
+
+    advisees.forEach(a => {
+      const g = (a.grades && a.grades[courseCode]?.grade) || "A";
+      if (gradesCount[g] !== undefined) gradesCount[g]++;
+    });
+
+    const maxCount = Math.max(1, ...Object.values(gradesCount));
+    const distContainer = document.getElementById("grade-distribution-chart");
+
+    if (distContainer) {
+      distContainer.innerHTML = Object.entries(gradesCount).map(([g, count]) => {
+        const heightPct = (count / maxCount) * 100;
+        return `
+          <div class="dist-bar-item">
+            <div class="bar-val">${count} คน</div>
+            <div class="bar-fill ${count > 0 ? 'highlight' : ''}" style="height: ${Math.max(6, heightPct)}%;"></div>
+            <div class="bar-label">${g}</div>
+          </div>
+        `;
+      }).join("");
+    }
   }
 
   onGradeScoreChange(studentId, courseCode, score) {
@@ -1742,6 +2128,7 @@ class RegiApp {
       if (!adv.grades) adv.grades = {};
       adv.grades[courseCode] = { score: Number(score), grade: autoGrade };
     }
+    this.renderGradeDistribution(courseCode);
   }
 
   onGradeSelectChange(studentId, courseCode, grade) {
@@ -1753,10 +2140,11 @@ class RegiApp {
       if (!adv.grades) adv.grades = {};
       adv.grades[courseCode] = { score: adv.grades[courseCode]?.score || 75, grade };
     }
+    this.renderGradeDistribution(courseCode);
   }
 
   saveGrades() {
-    const courseCode = this.gradeCourseSelect.value;
+    const courseCode = this.gradeCourseSelect?.value || "CS201";
     store.save();
     store.logAudit("SUBMIT_GRADE", `บันทึกเกรดและประมวลผล GPAX รายวิชา ${courseCode}`);
     showToast(`บันทึกเกรดรายวิชา ${courseCode} และประมวลผล GPAX สำเร็จ`, "success");
@@ -1764,11 +2152,13 @@ class RegiApp {
   }
 
   // =========================================================================
-  // 12. FEE BILLING & INVOICE VIEW
+  // 13. FEE BILLING & INVOICE VIEW
   // =========================================================================
 
   renderBillingView() {
-    const student = store.state.student;
+    if (!this.billingInvoiceBox) return;
+
+    const student = store.student;
     const enrolled = student.enrolled;
     const coursesDB = store.state.courses;
     const cfg = store.state.systemConfig;
@@ -1789,7 +2179,6 @@ class RegiApp {
       }
     });
 
-    // Base university fee
     lines.push({
       desc: "ค่าบำรุงมหาวิทยาลัยและการศึกษาดิจิทัล (University General Fee)",
       credits: "-",
@@ -1862,16 +2251,19 @@ class RegiApp {
             </div>
             <div>
               <strong style="font-size: 0.88rem; display:block;">สแกนเพื่อชำระเงินผ่าน Mobile Banking</strong>
-              <small style="color: #64748b;">รองรับทุกธนาคารชั้นนำ / PromptPay Biller ID: 01055599999</small>
+              <small style="color: #64748b;">PromptPay Biller ID: 01055599999 • รหัสอ้างอิง: ${student.id}</small>
               
-              <div style="margin-top: 0.6rem;">
+              <div style="margin-top: 0.6rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
                 ${student.tuitionPaid ? `
                   <button class="btn btn-outline-secondary btn-sm" disabled>
                     <i class="fa-solid fa-check"></i> ชำระเงินเรียบร้อยแล้ว
                   </button>
                 ` : `
+                  <button class="btn btn-primary btn-sm" onclick="app.openModal('modal-slip-upload')">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> แนบสลิปโอนเงิน (Upload Slip)
+                  </button>
                   <button class="btn btn-success btn-sm" onclick="app.simulatePayment(${grandTotal})">
-                    <i class="fa-solid fa-bolt"></i> จำลองการตัดยอดชำระเงิน (Simulate Pay)
+                    <i class="fa-solid fa-bolt"></i> ตัดยอดด่วน (Instant Pay)
                   </button>
                 `}
               </div>
@@ -1889,22 +2281,47 @@ class RegiApp {
     `;
   }
 
-  simulatePayment(amount) {
-    store.state.student.tuitionPaid = true;
-    store.state.student.paymentRef = "PAY-" + Date.now();
+  handleSlipFileSelected(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const preview = document.getElementById("slip-preview-container");
+    const confirmBtn = document.getElementById("btn-confirm-slip-verify");
+
+    if (preview) preview.style.display = "block";
+    if (confirmBtn) confirmBtn.removeAttribute("disabled");
+
+    showToast("จำลองการประมวลผล Mock OCR สลิปสำเร็จ", "info");
+  }
+
+  confirmSlipPayment() {
+    this.closeModal("modal-slip-upload");
+    store.student.tuitionPaid = true;
+    store.student.paymentRef = "SLIP-OCR-" + Date.now();
     store.save();
-    store.logAudit("PAYMENT_SUCCESS", `ชำระเงินค่าธรรมเนียมการศึกษา ${amount.toLocaleString()} บาท ผ่าน PromptPay QR (Ref: ${store.state.student.paymentRef})`);
+    store.logAudit("SLIP_VERIFY_PAY", `ตรวจสอบสลิปการโอนเงินผ่านระบบ OCR และยืนยันยอดสำเร็จ (Ref: ${store.student.paymentRef})`);
+    showToast("ตรวจสอบสลิปและบันทึกการชำระเงินสำเร็จ!", "success");
+    this.render();
+  }
+
+  simulatePayment(amount) {
+    store.student.tuitionPaid = true;
+    store.student.paymentRef = "PAY-" + Date.now();
+    store.save();
+    store.logAudit("PAYMENT_SUCCESS", `ชำระเงินค่าธรรมเนียมการศึกษา ${amount.toLocaleString()} บาท ผ่าน PromptPay QR (Ref: ${store.student.paymentRef})`);
     showToast("ชำระเงินค่าลงทะเบียนเรียนเรียบร้อยแล้ว! ขอบคุณครับ", "success");
     this.render();
   }
 
   // =========================================================================
-  // 13. OFFICIAL DOCUMENTS & TRANSCRIPT VIEW
+  // 14. OFFICIAL DOCUMENTS & TRANSCRIPT VIEW
   // =========================================================================
 
   renderDocumentsView() {
+    if (!this.documentRenderTarget) return;
+
     const docType = store.state.activeDoc || "transcript";
-    const student = store.state.student;
+    const student = store.student;
     const coursesDB = store.state.courses;
 
     if (docType === "transcript") {
@@ -1931,7 +2348,7 @@ class RegiApp {
         <div class="doc-student-info-grid">
           <div>
             <div><strong>ชื่อ-นามสกุล:</strong> ${student.title}${student.firstName} ${student.lastName}</div>
-            <div><strong>STUDENT NAME:</strong> NATTHAPHON JAIDEE</div>
+            <div><strong>STUDENT NAME:</strong> ${student.firstName.toUpperCase()} ${student.lastName.toUpperCase()}</div>
             <div><strong>รหัสประจำตัว:</strong> ${student.id}</div>
           </div>
           <div>
@@ -1941,7 +2358,6 @@ class RegiApp {
           </div>
         </div>
 
-        <!-- Terms -->
         <div class="transcript-term-block">
           <div class="term-title">ภาคการศึกษาที่ 1/2566 (First Semester 2023)</div>
           <table class="table">
@@ -1980,7 +2396,6 @@ class RegiApp {
           </table>
         </div>
 
-        <!-- Summary Footer -->
         <div style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 1rem; border-radius: 6px; margin-top: 1.5rem; display:flex; justify-content:space-between;">
           <div>
             <div>หน่วยกิตสะสมที่สอบผ่าน: <strong>${gpaxResult.totalCredits} หน่วยกิต</strong></div>
@@ -2121,10 +2536,12 @@ class RegiApp {
   }
 
   // =========================================================================
-  // 14. MASTER DATA (REGISTRAR / ADMIN CRUD)
+  // 15. MASTER DATA (REGISTRAR / ADMIN CRUD)
   // =========================================================================
 
   renderMasterDataView() {
+    if (!this.masterCoursesTbody) return;
+
     const courses = store.state.courses;
 
     let totalSections = 0;
@@ -2139,10 +2556,15 @@ class RegiApp {
       });
     });
 
-    document.getElementById("master-total-courses").textContent = courses.length;
-    document.getElementById("master-total-sections").textContent = totalSections;
-    document.getElementById("master-total-capacity").textContent = totalCapacity;
-    document.getElementById("master-total-enrolled").textContent = totalEnrolled;
+    const totC = document.getElementById("master-total-courses");
+    const totS = document.getElementById("master-total-sections");
+    const totCap = document.getElementById("master-total-capacity");
+    const totEnr = document.getElementById("master-total-enrolled");
+
+    if (totC) totC.textContent = courses.length;
+    if (totS) totS.textContent = totalSections;
+    if (totCap) totCap.textContent = totalCapacity;
+    if (totEnr) totEnr.textContent = totalEnrolled;
 
     this.masterCoursesTbody.innerHTML = courses.map(c => {
       return `
@@ -2272,13 +2694,15 @@ class RegiApp {
   }
 
   // =========================================================================
-  // 15. AUDIT LOGS VIEW
+  // 16. AUDIT LOGS VIEW
   // =========================================================================
 
   renderAuditLog() {
+    if (!this.auditLogTbody) return;
+
     const logs = store.state.auditLogs;
-    const searchVal = this.auditSearchInput.value.toLowerCase().trim();
-    const actionVal = this.auditActionFilter.value;
+    const searchVal = this.auditSearchInput?.value.toLowerCase().trim() || "";
+    const actionVal = this.auditActionFilter?.value || "all";
 
     const filtered = logs.filter(l => {
       const matchSearch = l.actor.toLowerCase().includes(searchVal) ||
@@ -2291,7 +2715,8 @@ class RegiApp {
       return true;
     });
 
-    document.getElementById("audit-log-count").textContent = `${filtered.length} รายการ`;
+    const countBadge = document.getElementById("audit-log-count");
+    if (countBadge) countBadge.textContent = `${filtered.length} รายการ`;
 
     if (filtered.length === 0) {
       this.auditLogTbody.innerHTML = `
@@ -2322,7 +2747,7 @@ class RegiApp {
   }
 
   // =========================================================================
-  // 16. MODALS & RUSH SIMULATOR
+  // 17. MODALS & RUSH SIMULATOR
   // =========================================================================
 
   openModal(modalId) {
