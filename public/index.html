@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RegiSys - ระบบงานลงทะเบียนเรียนและบริการการศึกษา</title>
+  <meta name="description" content="ระบบงานลงทะเบียนเรียนของนักเรียนแบบครบวงจร พร้อมระบบตรวจสอบเงื่อนไขแบบเรียลไทม์ ตารางเรียนจำลอง การอนุมัติ การตัดเกรด และการเงิน">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="theme-light">
+  <!-- Top Global Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand-section">
+        <div class="brand-logo">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">RegiSys <span class="brand-badge">Academic Core</span></span>
+          <span class="brand-sub">ระบบงานบริการการศึกษาและการลงทะเบียนเรียน</span>
+        </div>
+      </div>
+
+      <!-- Current Semester & System Indicator -->
+      <div class="system-status-indicator">
+        <span class="status-dot online"></span>
+        <span class="status-text">ภาคการศึกษา <strong>1/2567</strong></span>
+        <span class="period-pill" id="reg-status-pill"><i class="fa-regular fa-clock"></i> ช่วงเพิ่ม-ลดรายวิชา</span>
+      </div>
+
+      <!-- Role Switcher & User Profile -->
+      <div class="header-user-section">
+        <div class="role-selector-wrapper">
+          <label for="role-select" class="role-label"><i class="fa-solid fa-user-shield"></i> สลับบทบาท (Demo):</label>
+          <select id="role-select" class="role-select">
+            <option value="student">🎓 นักศึกษา (Student)</option>
+            <option value="advisor">👨‍🏫 อาจารย์ที่ปรึกษา (Advisor)</option>
+            <option value="registrar">🏢 นายทะเบียน/ผู้ดูแล (Registrar)</option>
+          </select>
+        </div>
+
+        <div class="user-profile-badge" id="user-profile-card">
+          <div class="avatar" id="user-avatar">ณ</div>
+          <div class="user-meta">
+            <div class="user-name" id="user-name-display">นายณัฐพล ใจดี</div>
+            <div class="user-id" id="user-role-display">รหัส 66010042 • ปี 2 CS</div>
+          </div>
+        </div>
+
+        <!-- Rush Hour Simulator Toggle Button -->
+        <button id="btn-rush-sim" class="btn btn-warning-soft btn-sm" title="จำลองสถานการณ์คนแย่งลงทะเบียนพร้อมกัน">
+          <i class="fa-solid fa-bolt"></i> จำลองช่วงแย่งลงทะเบียน
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Layout -->
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar">
+      <div class="sidebar-student-summary" id="sidebar-student-info">
+        <div class="student-metric-card">
+          <div class="metric-label">หน่วยกิตที่เลือกในภาคนี้</div>
+          <div class="metric-val"><span id="credit-count-badge">0</span> / 22 <span class="unit">หน่วยกิต</span></div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar" id="credit-progress-bar" style="width: 0%;"></div>
+          </div>
+          <div class="credit-limits-info">
+            <span>ขั้นต่ำ 9</span>
+            <span class="limit-status" id="credit-limit-status">ยังไม่ถึงขั้นต่ำ</span>
+            <span>สูงสุด 22</span>
+          </div>
+        </div>
+
+        <div class="student-academic-card">
+          <div class="academic-row">
+            <span>GPAX สะสม:</span>
+            <strong id="sidebar-gpax" class="gpax-val">3.45</strong>
+          </div>
+          <div class="academic-row">
+            <span>สถานภาพ:</span>
+            <span class="badge badge-success" id="sidebar-academic-status">ปกติ (Normal)</span>
+          </div>
+          <div class="academic-row">
+            <span>สถานะแผน:</span>
+            <span class="badge badge-warning" id="sidebar-reg-status">ฉบับร่าง (Draft)</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">เมนูระบบลงทะเบียน</div>
+        <button class="nav-item active" data-view="registration">
+          <i class="fa-solid fa-cart-plus"></i>
+          <span>ค้นหาและลงทะเบียน (Register)</span>
+        </button>
+        <button class="nav-item" data-view="timetable">
+          <i class="fa-solid fa-calendar-days"></i>
+          <span>ตารางเรียน & ตารางสอบ (Schedule)</span>
+          <span class="nav-badge" id="nav-enrolled-count">0</span>
+        </button>
+        <button class="nav-item" data-view="billing">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+          <span>ค่าธรรมเนียม & ชำระเงิน (Billing)</span>
+          <span class="nav-badge badge-dot" id="nav-billing-dot"></span>
+        </button>
+        <button class="nav-item" data-view="documents">
+          <i class="fa-solid fa-print"></i>
+          <span>เอกสาร & Transcript (Reports)</span>
+        </button>
+
+        <div class="nav-group-title role-advisor-menu">เมนูอาจารย์ (Advisor / Instructor)</div>
+        <button class="nav-item role-advisor-menu" data-view="approval">
+          <i class="fa-solid fa-clipboard-check"></i>
+          <span>อนุมัติคำขอลงทะเบียน (Approval)</span>
+          <span class="nav-badge badge-danger" id="nav-pending-approval-count">1</span>
+        </button>
+        <button class="nav-item role-advisor-menu" data-view="grading">
+          <i class="fa-solid fa-award"></i>
+          <span>บันทึกและประมวลผลเกรด (Grading)</span>
+        </button>
+
+        <div class="nav-group-title role-admin-menu">เมนูฝ่ายทะเบียน (Registrar / Admin)</div>
+        <button class="nav-item role-admin-menu" data-view="masterdata">
+          <i class="fa-solid fa-cubes"></i>
+          <span>จัดการหลักสูตร & รายวิชา (Courses)</span>
+        </button>
+        <button class="nav-item role-admin-menu" data-view="auditlog">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Audit Logs & ตรวจสอบระบบ</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-time" id="live-clock">29 ส.ค. 2567 18:45:00</div>
+        <button class="btn btn-outline-secondary btn-xs btn-block" id="btn-reset-demo" title="รีเซ็ตข้อมูลตัวอย่างทั้งหมดกลับเป็นค่าเริ่มต้น">
+          <i class="fa-solid fa-rotate-left"></i> รีเซ็ตข้อมูล Demo
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="app-main">
+      
+      <!-- ================= VIEW 1: REGISTRATION & COURSE CATALOG ================= -->
+      <section id="view-registration" class="view-panel active">
+        <div class="panel-header">
+          <div class="header-left">
+            <h1 class="panel-title">ระบบค้นหาและลงทะเบียนรายวิชา</h1>
+            <p class="panel-subtitle">เลือกรายวิชา เพิ่ม-ลด (Add-Drop) พร้อมระบบตรวจสอบเงื่อนไข Time Conflict, Prerequisite และ Capacity แบบเรียลไทม์</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-submit-registration">
+              <i class="fa-solid fa-paper-plane"></i> ยืนยันส่งแผนให้อาจารย์ที่ปรึกษา
+            </button>
+          </div>
+        </div>
+
+        <!-- Real-time Banner / Notice -->
+        <div class="validation-alerts-container" id="validation-alerts"></div>
+
+        <!-- Registration Workspace: Course Search vs Current Cart/Enrollments -->
+        <div class="registration-grid">
+          <!-- Left Column: Search & Course Catalog -->
+          <div class="course-catalog-container card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <i class="fa-solid fa-book-open"></i>
+                <h2>รายวิชาที่เปิดสอน (Available Courses)</h2>
+              </div>
+              <span class="badge badge-info" id="available-course-count">8 รายวิชา</span>
+            </div>
+
+            <!-- Filters & Search Toolbar -->
+            <div class="catalog-toolbar">
+              <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="course-search-input" placeholder="ค้นหาด้วยรหัสวิชา, ชื่อวิชา, หรือชื่อผู้สอน...">
+              </div>
+              <div class="filter-controls">
+                <select id="course-category-filter" class="form-select-sm">
+                  <option value="all">ทุกหมวดวิชา</option>
+                  <option value="Core">วิชาเฉพาะ/บังคับ (Core)</option>
+                  <option value="Major Elective">วิชาเลือกสาขา (Major Elective)</option>
+                  <option value="GenEd">ศึกษาทั่วไป (GenEd)</option>
+                  <option value="Free Elective">วิชาเลือกเสรี (Free)</option>
+                </select>
+                <select id="course-day-filter" class="form-select-sm">
+                  <option value="all">ทุกวันเรียน</option>
+                  <option value="Mon">วันจันทร์ (Mon)</option>
+                  <option value="Tue">วันอังคาร (Tue)</option>
+                  <option value="Wed">วันพุธ (Wed)</option>
+                  <option value="Thu">วันพฤหัสบดี (Thu)</option>
+                  <option value="Fri">วันศุกร์ (Fri)</option>
+                </select>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="filter-available-only"> มีที่นั่งว่างเท่านั้น
+                </label>
+              </div>
+            </div>
+
+            <!-- Course Cards List -->
+            <div class="course-list" id="course-list-container">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Right Column: Current Enrolled List & Mini Schedule Preview -->
+          <div class="registered-summary-container card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <i class="fa-solid fa-list-check"></i>
+                <h2>รายวิชาที่เลือกในแผน (Selected Courses)</h2>
+              </div>
+              <span class="badge badge-primary" id="cart-item-count">0 รายวิชา</span>
+            </div>
+
+            <div class="card-body p-0">
+              <!-- Mini Timetable Preview Widget -->
+              <div class="mini-timetable-box">
+                <div class="mini-timetable-header">
+                  <span><i class="fa-solid fa-table-cells"></i> ตารางเรียนจำลองแบบย่อ</span>
+                  <button class="btn-link" id="btn-goto-full-schedule">ดูตารางเต็ม <i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+                <div class="mini-grid" id="mini-timetable-grid">
+                  <!-- Rendered dynamically -->
+                </div>
+              </div>
+
+              <!-- Enrolled Course List Table -->
+              <div class="enrolled-table-wrap">
+                <table class="table" id="enrolled-courses-table">
+                  <thead>
+                    <tr>
+                      <th>รหัส/ชื่อวิชา</th>
+                      <th>กลุ่ม</th>
+                      <th>หน่วยกิต</th>
+                      <th>วัน-เวลาเรียน</th>
+                      <th>สถานะ</th>
+                      <th class="text-center">จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="enrolled-table-body">
+                    <!-- Dynamically populated -->
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="cart-summary-footer">
+                <div class="cart-stats">
+                  <div class="stat-item">
+                    <span>จำนวนวิชา:</span> <strong id="cart-total-subjects">0</strong>
+                  </div>
+                  <div class="stat-item">
+                    <span>หน่วยกิตรวม:</span> <strong id="cart-total-credits" class="text-primary">0</strong> / 22
+                  </div>
+                  <div class="stat-item">
+                    <span>ค่าธรรมเนียมประมาณการ:</span> <strong id="cart-est-tuition">0 ฿</strong>
+                  </div>
+                </div>
+                <div class="cart-actions">
+                  <button class="btn btn-outline-danger btn-sm" id="btn-clear-cart">
+                    <i class="fa-solid fa-trash-can"></i> ล้างรายการทั้งหมด
+                  </button>
+                  <button class="btn btn-success btn-sm" id="btn-confirm-reg-inline">
+                    <i class="fa-solid fa-check"></i> บันทึกและส่งแผน
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 2: INTERACTIVE WEEKLY TIMETABLE & EXAMS ================= -->
+      <section id="view-timetable" class="view-panel">
+        <div class="panel-header">
+          <div class="header-left">
+            <h1 class="panel-title">ตารางเรียนและตารางสอบประจำภาคการศึกษา</h1>
+            <p class="panel-subtitle">ระบบแสดงผลตารางสอนแบบปฏิทินรายสัปดาห์ (Weekly Visual Grid) พร้อมไฮไลต์แจ้งเตือนการชนกันของวิชาเรียนและวันสอบ</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-outline-primary" id="btn-print-timetable">
+              <i class="fa-solid fa-print"></i> พิมพ์ตารางเรียน/สอบ (Print)
+            </button>
+          </div>
+        </div>
+
+        <div class="timetable-view-wrapper card">
+          <div class="timetable-legend">
+            <div class="legend-item"><span class="legend-box core"></span> วิชาเฉพาะ/บังคับ</div>
+            <div class="legend-item"><span class="legend-box elective"></span> วิชาเลือกสาขา</div>
+            <div class="legend-item"><span class="legend-box gened"></span> ศึกษาทั่วไป</div>
+            <div class="legend-item"><span class="legend-box conflict"></span> ชนเวลาเรียน (Conflict!)</div>
+            <div class="legend-item"><span class="legend-box waitlist"></span> คิวสำรอง (Waitlist)</div>
+          </div>
+
+          <!-- Full Timetable Grid (Monday to Sunday, 08:00 - 20:00) -->
+          <div class="full-timetable-container">
+            <div class="timetable-grid" id="full-weekly-timetable">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Exam Schedule Section -->
+        <div class="exam-schedule-card card mt-4">
+          <div class="card-header">
+            <div class="card-title-group">
+              <i class="fa-solid fa-calendar-check"></i>
+              <h2>ตารางสอบกลางภาคและปลายภาค (Midterm & Final Examination Schedule)</h2>
+            </div>
+            <span class="badge badge-info" id="exam-conflict-status">ไม่พบวันสอบซ้ำซ้อน</span>
+          </div>
+          <div class="card-body p-0">
+            <table class="table" id="exam-schedule-table">
+              <thead>
+                <tr>
+                  <th>รหัสวิชา</th>
+                  <th>ชื่อวิชา</th>
+                  <th>สอบกลางภาค (Midterm)</th>
+                  <th>สอบปลายภาค (Final)</th>
+                  <th>ห้องสอบ</th>
+                  <th>สถานะตรวจเช็ค</th>
+                </tr>
+              </thead>
+              <tbody id="exam-schedule-body">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 3: ADVISOR APPROVAL WORKFLOW ================= -->
+      <section id="view-approval" class="view-panel">
+        <div class="panel-header">
+          <div class="header-left">
+            <h1 class="panel-title">ระบบตรวจสอบและอนุมัติการลงทะเบียนเรียน</h1>
+            <p class="panel-subtitle">สำหรับอาจารย์ที่ปรึกษาเพื่อพิจารณาแผนการเรียน อนุมัติ (Approve) หรือส่งกลับแก้ไข (Reject with Comments)</p>
+          </div>
+          <div class="header-actions">
+            <span class="badge badge-primary p-2"><i class="fa-solid fa-user-tie"></i> ดร.สมชาย ปัญญาดี (อาจารย์ที่ปรึกษา)</span>
+          </div>
+        </div>
+
+        <div class="approval-layout">
+          <!-- Advisee List -->
+          <div class="card advisee-list-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-users"></i> รายชื่อนักศึกษาในความดูแล</h3>
+              <span class="badge badge-warning" id="pending-count-badge">รออนุมัติ 1 รายการ</span>
+            </div>
+            <div class="advisee-list" id="advisee-student-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Selected Student Review Detail -->
+          <div class="card advisee-detail-card" id="advisee-detail-view">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 4: GRADING & ACADEMIC STANDING ================= -->
+      <section id="view-grading" class="view-panel">
+        <div class="panel-header">
+          <div class="header-left">
+            <h1 class="panel-title">ระบบบันทึกคะแนนและประมวลผลเกรด</h1>
+            <p class="panel-subtitle">สำหรับอาจารย์ผู้สอนเพื่อกรอกเกรด และคำนวณผลการเรียนเฉลี่ย (GPA / GPAX) พร้อมการตัดสถานะทางวิชาการ</p>
+          </div>
+          <div class="header-actions">
+            <select id="grade-course-select" class="form-select">
+              <option value="CS201">CS201 Data Structures & Algorithms (Sec 1)</option>
+              <option value="CS102">CS102 Object-Oriented Programming (Sec 1)</option>
+              <option value="MA101">MA101 Calculus for Computing (Sec 1)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grading-layout card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <i class="fa-solid fa-clipboard-list"></i>
+              <h2 id="grading-course-title">CS201 Data Structures & Algorithms (Sec 1)</h2>
+            </div>
+            <div class="grading-actions">
+              <button class="btn btn-success" id="btn-save-grades">
+                <i class="fa-solid fa-floppy-disk"></i> บันทึกและคำนวณ GPAX นักศึกษา
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body p-0">
+            <table class="table" id="grade-entry-table">
+              <thead>
+                <tr>
+                  <th>รหัสนักศึกษา</th>
+                  <th>ชื่อ-นามสกุล</th>
+                  <th>สาขาวิชา</th>
+                  <th>คะแนนเก็บ (100)</th>
+                  <th>ระดับเกรด (Grade)</th>
+                  <th>ค่าระดับคะแนน</th>
+                  <th>ผลกระทบต่อ GPAX</th>
+                </tr>
+              </thead>
+              <tbody id="grade-entry-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Grade Scheme Reference -->
+        <div class="grade-rubric-card card mt-4">
+          <div class="card-header">
+            <h4><i class="fa-solid fa-circle-info"></i> เกณฑ์ระดับคะแนนและสถานภาพทางวิชาการ</h4>
+          </div>
+          <div class="card-body">
+            <div class="rubric-grid">
+              <div class="rubric-box"><strong>A (4.0)</strong>: 80 - 100</div>
+              <div class="rubric-box"><strong>B+ (3.5)</strong>: 75 - 79</div>
+              <div class="rubric-box"><strong>B (3.0)</strong>: 70 - 74</div>
+              <div class="rubric-box"><strong>C+ (2.5)</strong>: 65 - 69</div>
+              <div class="rubric-box"><strong>C (2.0)</strong>: 60 - 64</div>
+              <div class="rubric-box"><strong>D+ (1.5)</strong>: 55 - 59</div>
+              <div class="rubric-box"><strong>D (1.0)</strong>: 50 - 54</div>
+              <div class="rubric-box"><strong>F (0.0)</strong>: 0 - 49</div>
+              <div class="rubric-box"><strong>W</strong>: ถอนรายวิชา</div>
+            </div>
+            <div class="standing-rules-summary mt-3">
+              <div class="rule-tag success"><i class="fa-solid fa-circle-check"></i> <strong>ปกติ (Normal)</strong>: GPAX &ge; 2.00</div>
+              <div class="rule-tag warning"><i class="fa-solid fa-triangle-exclamation"></i> <strong>วิทยาทัณฑ์ (Probation)</strong>: 1.50 &le; GPAX &lt; 2.00</div>
+              <div class="rule-tag danger"><i class="fa-solid fa-ban"></i> <strong>เสี่ยงพ้นสภาพ (Dismissal Warning)</strong>: GPAX &lt; 1.50</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 5: FEE BILLING & INVOICE ================= -->
+      <section id="view-billing" class="view-panel">
+        <div class="panel-header">
+          <div class="header-left">
+            <h1 class="panel-title">ระบบคำนวณค่าธรรมเนียมการศึกษาและการชำระเงิน</h1>
+            <p class="panel-subtitle">คำนวณค่าลงทะเบียนตามจำนวนหน่วยกิตจริง ออกใบแจ้งยอดหนี้ (Invoice) และระบบจำลองการตัดยอดชำระเงิน</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-outline-primary" id="btn-print-invoice">
+              <i class="fa-solid fa-print"></i> พิมพ์ใบแจ้งหนี้ / ใบเสร็จรับเงิน
+            </button>
+          </div>
+        </div>
+
+        <div class="billing-container" id="billing-invoice-box">
+          <!-- Dynamically populated invoice -->
+        </div>
+      </section>
+
+      <!-- ================= VIEW 6: OFFICIAL DOCUMENTS & TRANSCRIPT ================= -->
+      <section id="view-documents" class="view-panel">
+        <div class="panel-header">
+          <div class="header-left">
+            <h1 class="panel-title">ระบบพิมพ์และออกเอกสารทางการ (Official Reports)</h1>
+            <p class="panel-subtitle">ดาวน์โหลดหรือพิมพ์เอกสารสำคัญ: ใบแสดงผลการศึกษา (Transcript), ใบตรวจสอบโครงสร้างหลักสูตร (Degree Audit), และใบลงทะเบียน</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" onclick="window.print()">
+              <i class="fa-solid fa-print"></i> พิมพ์เอกสารที่แสดง (Print Document)
+            </button>
+          </div>
+        </div>
+
+        <!-- Document Tabs -->
+        <div class="doc-tabs-bar">
+          <button class="doc-tab-btn active" data-doc="transcript">
+            <i class="fa-solid fa-file-lines"></i> ใบรายงานผลการเรียน (Official Transcript)
+          </button>
+          <button class="doc-tab-btn" data-doc="degree-audit">
+            <i class="fa-solid fa-diagram-project"></i> ใบตรวจสอบโครงสร้างหลักสูตร (Degree Audit)
+          </button>
+          <button class="doc-tab-btn" data-doc="reg-slip">
+            <i class="fa-solid fa-receipt"></i> ใบแสดงผลการลงทะเบียนเรียน (Registration Slip)
+          </button>
+        </div>
+
+        <!-- Document Preview Container -->
+        <div class="document-sheet-wrapper card">
+          <div id="document-render-target">
+            <!-- Dynamically populated document -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 7: MASTER DATA & COURSE MANAGEMENT ================= -->
+      <section id="view-masterdata" class="view-panel">
+        <div class="panel-header">
+          <div class="header-left">
+            <h1 class="panel-title">ระบบจัดการข้อมูลหลักสูตรและรายวิชา (Master Data)</h1>
+            <p class="panel-subtitle">สำหรับเจ้าหน้าที่ฝ่ายทะเบียน: เพิ่ม ลบ แก้ไข รายวิชา, กลุ่มเรียน, โควตาที่นั่ง, เงื่อนไข Prerequisite, และตารางสอบ</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-open-add-course-modal">
+              <i class="fa-solid fa-plus"></i> เพิ่มรายวิชาใหม่ (New Course)
+            </button>
+          </div>
+        </div>
+
+        <!-- Master Data Stats -->
+        <div class="master-stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-book"></i></div>
+            <div class="stat-info">
+              <div class="stat-number" id="master-total-courses">0</div>
+              <div class="stat-title">รายวิชาที่เปิดในหลักสูตร</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-users-rectangle"></i></div>
+            <div class="stat-info">
+              <div class="stat-number" id="master-total-sections">0</div>
+              <div class="stat-title">กลุ่มเรียนทั้งหมด (Sections)</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-chair"></i></div>
+            <div class="stat-info">
+              <div class="stat-number" id="master-total-capacity">0</div>
+              <div class="stat-title">ที่นั่งทั้งหมดในระบบ</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-user-check"></i></div>
+            <div class="stat-info">
+              <div class="stat-number" id="master-total-enrolled">0</div>
+              <div class="stat-title">จำนวนที่ลงทะเบียนแล้ว</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Master Course Table -->
+        <div class="card mt-4">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-database"></i> ฐานข้อมูลรายวิชาและกลุ่มเรียน</h3>
+          </div>
+          <div class="card-body p-0">
+            <table class="table" id="master-courses-table">
+              <thead>
+                <tr>
+                  <th>รหัสวิชา</th>
+                  <th>ชื่อรายวิชา (TH / EN)</th>
+                  <th>หน่วยกิต</th>
+                  <th>วิชาบังคับก่อน (Prerequisite)</th>
+                  <th>กลุ่ม/วัน-เวลา/ห้อง</th>
+                  <th>ที่นั่ง (Enrolled / Max)</th>
+                  <th>สอบกลางภาค / ปลายภาค</th>
+                  <th class="text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="master-courses-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 8: AUDIT TRAIL & SYSTEM LOGS ================= -->
+      <section id="view-auditlog" class="view-panel">
+        <div class="panel-header">
+          <div class="header-left">
+            <h1 class="panel-title">ระบบบันทึกประวัติและตรวจสอบความปลอดภัย (Audit Logs)</h1>
+            <p class="panel-subtitle">จัดเก็บ Log ทุกกิจกรรมอย่างละเอียด (Actor, Action, Time, IP Address, Status) รองรับการตรวจสอบข้อพิพาทและช่วงแย่งสิทธิ์</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-outline-danger" id="btn-clear-logs">
+              <i class="fa-solid fa-trash-can"></i> ล้าง Log
+            </button>
+          </div>
+        </div>
+
+        <!-- Audit Log Toolbar & Filter -->
+        <div class="card mb-4">
+          <div class="card-body p-3">
+            <div class="audit-filter-bar">
+              <div class="search-box">
+                <i class="fa-solid fa-filter"></i>
+                <input type="text" id="audit-search-input" placeholder="ค้นหาตามชื่อ, รหัสวิชา, Action หรือ IP Address...">
+              </div>
+              <select id="audit-action-filter" class="form-select-sm">
+                <option value="all">ทุกประเภท Action</option>
+                <option value="ADD_COURSE">ADD_COURSE (ลงทะเบียน)</option>
+                <option value="DROP_COURSE">DROP_COURSE (ถอนวิชา)</option>
+                <option value="JOIN_WAITLIST">JOIN_WAITLIST (เข้าคิวสำรอง)</option>
+                <option value="SUBMIT_PLAN">SUBMIT_PLAN (ส่งแผนอนุมัติ)</option>
+                <option value="APPROVE_PLAN">APPROVE_PLAN (อาจารย์อนุมัติ)</option>
+                <option value="SUBMIT_GRADE">SUBMIT_GRADE (บันทึกเกรด)</option>
+                <option value="PAYMENT_SUCCESS">PAYMENT_SUCCESS (ชำระเงิน)</option>
+                <option value="SECURITY_BLOCK">SECURITY_BLOCK (ระบบบล็อก)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-list-ol"></i> รายการประวัติธุรกรรมในระบบ</h3>
+            <span class="badge badge-info" id="audit-log-count">0 รายการ</span>
+          </div>
+          <div class="card-body p-0">
+            <table class="table audit-table" id="audit-log-table">
+              <thead>
+                <tr>
+                  <th>เวลาบันทึก (Timestamp)</th>
+                  <th>ผู้ทำรายการ (Actor)</th>
+                  <th>บทบาท</th>
+                  <th>กิจกรรม (Action)</th>
+                  <th>รายละเอียด (Details)</th>
+                  <th>IP Address</th>
+                  <th>ผลลัพธ์ (Status)</th>
+                </tr>
+              </thead>
+              <tbody id="audit-log-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODALS & POPUPS ================= -->
+
+  <!-- Modal: Course Section Details / Enrolment Confirmation -->
+  <div class="modal-backdrop" id="modal-section-detail">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-section-title">รายละเอียดรายวิชาและกลุ่มเรียน</h3>
+        <button class="modal-close" data-close="modal-section-detail">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-section-content">
+        <!-- Dynamically injected -->
+      </div>
+      <div class="modal-footer" id="modal-section-footer">
+        <!-- Actions -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Master Data Add/Edit Course -->
+  <div class="modal-backdrop" id="modal-course-form">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="modal-course-form-title">เพิ่มรายวิชาและกลุ่มเรียนใหม่</h3>
+        <button class="modal-close" data-close="modal-course-form">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="course-editor-form">
+          <input type="hidden" id="edit-course-id">
+          <div class="form-row">
+            <div class="form-group col-4">
+              <label>รหัสวิชา (Course Code) *</label>
+              <input type="text" id="form-course-code" required placeholder="เช่น CS203">
+            </div>
+            <div class="form-group col-8">
+              <label>ชื่อวิชาภาษาไทย (Course Name TH) *</label>
+              <input type="text" id="form-course-name-th" required placeholder="เช่น การเขียนโปรแกรมเว็บ">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group col-8">
+              <label>ชื่อวิชาภาษาอังกฤษ (Course Name EN) *</label>
+              <input type="text" id="form-course-name-en" required placeholder="Web Programming & Application">
+            </div>
+            <div class="form-group col-4">
+              <label>หมวดวิชา *</label>
+              <select id="form-course-category" required>
+                <option value="Core">วิชาเฉพาะ/บังคับ (Core)</option>
+                <option value="Major Elective">วิชาเลือกสาขา (Major Elective)</option>
+                <option value="GenEd">ศึกษาทั่วไป (GenEd)</option>
+                <option value="Free Elective">วิชาเลือกเสรี (Free Elective)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group col-4">
+              <label>จำนวนหน่วยกิต *</label>
+              <input type="number" id="form-course-credits" min="1" max="6" value="3" required>
+            </div>
+            <div class="form-group col-8">
+              <label>วิชาบังคับก่อน (Prerequisites - คั่นด้วยจุลภาคถ้ามีหลายวิชา)</label>
+              <input type="text" id="form-course-prereq" placeholder="เช่น CS101, CS102 (หรือเว้นว่างถ้าไม่มี)">
+            </div>
+          </div>
+
+          <hr class="my-3">
+          <h4>ข้อมูลกลุ่มเรียน (Section 1)</h4>
+          <div class="form-row">
+            <div class="form-group col-4">
+              <label>กลุ่มเรียน (Section No.)</label>
+              <input type="number" id="form-sec-no" value="1" min="1" required>
+            </div>
+            <div class="form-group col-4">
+              <label>จำนวนรับสูงสุด (Capacity) *</label>
+              <input type="number" id="form-sec-capacity" value="40" min="1" required>
+            </div>
+            <div class="form-group col-4">
+              <label>อาจารย์ผู้สอน *</label>
+              <input type="text" id="form-sec-instructor" value="ผศ.ดร.วิชัย เก่งการสอน" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group col-3">
+              <label>วันเรียน *</label>
+              <select id="form-sec-day" required>
+                <option value="Mon">วันจันทร์ (Mon)</option>
+                <option value="Tue">วันอังคาร (Tue)</option>
+                <option value="Wed">วันพุธ (Wed)</option>
+                <option value="Thu">วันพฤหัสบดี (Thu)</option>
+                <option value="Fri">วันศุกร์ (Fri)</option>
+                <option value="Sat">วันเสาร์ (Sat)</option>
+                <option value="Sun">วันอาทิตย์ (Sun)</option>
+              </select>
+            </div>
+            <div class="form-group col-3">
+              <label>เวลาเริ่ม *</label>
+              <input type="time" id="form-sec-start" value="09:00" required>
+            </div>
+            <div class="form-group col-3">
+              <label>เวลาเลิก *</label>
+              <input type="time" id="form-sec-end" value="12:00" required>
+            </div>
+            <div class="form-group col-3">
+              <label>ห้องเรียน/ตึก *</label>
+              <input type="text" id="form-sec-room" value="Lab 402 ตึก IT" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>วัน-เวลาสอบกลางภาค (Midterm Exam)</label>
+              <input type="text" id="form-sec-midterm" value="10 ต.ค. 2567 (09:00-12:00)">
+            </div>
+            <div class="form-group col-6">
+              <label>วัน-เวลาสอบปลายภาค (Final Exam)</label>
+              <input type="text" id="form-sec-final" value="15 ธ.ค. 2567 (09:00-12:00)">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-close="modal-course-form">ยกเลิก</button>
+        <button class="btn btn-primary" id="btn-save-course-form">
+          <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลวิชา
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Rush Hour Virtual Waiting Room Simulator -->
+  <div class="modal-backdrop" id="modal-rush-room">
+    <div class="modal-card modal-rush">
+      <div class="rush-header">
+        <div class="rush-icon"><i class="fa-solid fa-server fa-beat"></i></div>
+        <h2>ระบบห้องรอคิวลงทะเบียนจำลอง (Virtual Waiting Room)</h2>
+        <p>ช่วงเวลาเปิดระบบลงทะเบียนพร้อมกัน: 09:00 น. มีผู้เข้าใช้งานพร้อมกัน <strong>12,450 คน</strong></p>
+      </div>
+      <div class="rush-body">
+        <div class="queue-card">
+          <div class="queue-label">ลำดับคิวของคุณในระบบ:</div>
+          <div class="queue-number" id="rush-queue-number"># 342</div>
+          <div class="queue-eta">เวลาที่คาดว่าจะได้เข้าสู่ระบบ: <span id="rush-queue-timer">00:08</span> นาที</div>
+          <div class="progress-bar-wrap mt-3">
+            <div class="progress-bar rush-bar" id="rush-progress-bar" style="width: 25%;"></div>
+          </div>
+        </div>
+        <div class="rush-info-box">
+          <div class="info-row"><i class="fa-solid fa-shield-halved"></i> กลไก Rate Limiting: <strong>เปิดใช้งาน (10 req/sec)</strong></div>
+          <div class="info-row"><i class="fa-solid fa-lock"></i> Session Token Lock: <strong>Active</strong></div>
+          <div class="info-row"><i class="fa-solid fa-chart-line"></i> Concurrency Throttle: <strong>กำลังประมวลผลคิวละ 50 คน/วินาที</strong></div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button class="btn btn-outline-light" data-close="modal-rush-room">ปิดหน้าต่างจำลอง</button>
+        <button class="btn btn-success" id="btn-rush-enter-now">
+          <i class="fa-solid fa-bolt"></i> ข้ามคิวเพื่อทดสอบทันที (Fast Track)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="/js/main.js"></script>
+</body>
+</html>

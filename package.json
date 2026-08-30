@@ -1,0 +1,21 @@
+{
+  "name": "nodejs-html-web-app",
+  "version": "1.0.0",
+  "description": "Modern web project with Node.js, Express, and HTML/CSS/JavaScript",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "nodejs",
+    "html",
+    "express",
+    "webapp"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
