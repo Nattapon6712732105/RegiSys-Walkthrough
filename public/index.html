@@ -161,6 +161,53 @@
           </div>
         </div>
 
+        <!-- Interactive Prototype Welcome & Notice Banner -->
+        <div class="welcome-demo-banner card" id="welcome-demo-alert">
+          <div class="welcome-banner-header">
+            <div class="welcome-title-group">
+              <div class="welcome-icon-pulse">
+                <i class="fa-solid fa-bullhorn"></i>
+              </div>
+              <div>
+                <div class="welcome-badge">
+                  <span class="pulse-dot"></span> ระบบจำลองเพื่อการสาธิต (Interactive Prototype)
+                </div>
+                <h3 class="welcome-heading">ยินดีต้อนรับสู่ระบบงานลงทะเบียนเรียน RegiSys (Demo Mode)</h3>
+              </div>
+            </div>
+            <button class="btn-close-banner" onclick="app.dismissWelcomeBanner()" title="ปิดการแจ้งเตือนนี้">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="welcome-banner-body">
+            <p class="welcome-desc">
+              ⚠️ <strong>ข้อควรรู้:</strong> เว็บไซต์นี้เป็น<strong>ระบบตัวอย่างสำหรับการนำเสนอและทดสอบการทำงาน</strong> (Frontend Simulator) ข้อมูลทั้งหมดทำงานแบบจำลองและเก็บชั่วคราวในเครื่องของคุณ ยังไม่มีการบันทึกฐานข้อมูลจริงภายนอก
+            </p>
+
+            <div class="quick-guide-grid">
+              <div class="guide-item">
+                <div class="guide-num">1</div>
+                <div class="guide-text">
+                  <strong>สลับบทบาทได้ทันที:</strong> ที่มุมขวาบน (สลับเป็น 🎓 นักศึกษา, 👨‍🏫 อาจารย์ที่ปรึกษา, หรือ 🏢 นายทะเบียน)
+                </div>
+              </div>
+              <div class="guide-item">
+                <div class="guide-num">2</div>
+                <div class="guide-text">
+                  <strong>ทดสอบระบบตรวจจับเงื่อนไข:</strong> ลองเลือกวิชาที่เวลาชนกัน, วิชาที่ยังไม่ผ่าน Prerequisite หรือวิชาที่นั่งเต็มเพื่อดูระบบ Waitlist
+                </div>
+              </div>
+              <div class="guide-item">
+                <div class="guide-num">3</div>
+                <div class="guide-text">
+                  <strong>ทดสอบระบบอนุมัติและเอกสาร:</strong> ยื่นส่งแผน &rarr; อาจารย์อนุมัติ &rarr; จ่ายค่าธรรมเนียม &rarr; พิมพ์ Transcript ทางการ
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Real-time Banner / Notice -->
         <div class="validation-alerts-container" id="validation-alerts"></div>
 

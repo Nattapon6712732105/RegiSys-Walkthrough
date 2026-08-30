@@ -2360,6 +2360,18 @@ class RegiApp {
       }
     }, 1000);
   }
+
+  dismissWelcomeBanner() {
+    const banner = document.getElementById("welcome-demo-alert");
+    if (banner) {
+      banner.style.transition = "all 0.3s ease";
+      banner.style.opacity = "0";
+      banner.style.transform = "translateY(-10px)";
+      setTimeout(() => {
+        banner.style.display = "none";
+      }, 300);
+    }
+  }
 }
 
 // Global App Instance
